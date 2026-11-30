@@ -1,4 +1,9 @@
-export default function DashboardPage() {
+import { requireWebSession } from "@/server/auth";
+
+export default async function DashboardPage() {
+  // Next.js can render the page in parallel with its layout.
+  await requireWebSession();
+
   return (
     <div className="flex flex-1 flex-col gap-5 p-4 md:px-7 md:py-6">
       <header>
