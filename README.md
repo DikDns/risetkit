@@ -10,6 +10,8 @@ RisetKit is a private research workspace. Slice S0 provides owner sign-in and a 
 4. Run `pnpm db:migrate`, then `pnpm seed-owner` to set your sign-in credentials.
 5. Run `pnpm dev` and open [the local sign-in page](http://localhost:3000/login).
 
+Enable `TRUST_PROXY=true` only when a trusted proxy supplies the client IP, strips client-supplied forwarding headers, and is the only public entry point. Requests without a trusted client IP share one sign-in rate limit.
+
 ## Checks
 
 Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm build`.
