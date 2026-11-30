@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { flushPendingEdits, safeNextPath } from "./lock";
+import { flushPendingEdits, safeNextPath } from "@/components/session/lock";
 
 it("keeps local return paths and rejects ambiguous redirects", () => {
   expect(safeNextPath("/dashboard?status=all#results")).toBe("/dashboard?status=all#results");

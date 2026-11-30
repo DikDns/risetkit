@@ -2,6 +2,7 @@ export const FLUSH_TIMEOUT = 3_000;
 export const FLUSH_WARNING_KEY = "unsavedFlushWarning";
 
 export type PendingEdit = { description: string; save: () => Promise<void> };
+export type PendingFlush = { descriptions: () => string[]; result: Promise<string[]> };
 
 export function safeNextPath(path?: string) {
   if (!path?.startsWith("/") || path.startsWith("//") || /[\\\r\n\t]/.test(path)) return "/dashboard";

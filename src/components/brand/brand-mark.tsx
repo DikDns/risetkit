@@ -1,8 +1,8 @@
 import Image from "next/image";
-import smallDark from "./brand/brand-16-dark.svg";
-import smallLight from "./brand/brand-16-light.svg";
-import dark from "./brand/brand-22-dark.svg";
-import light from "./brand/brand-22-light.svg";
+import smallDark from "@/components/brand/brand-16-dark.svg";
+import smallLight from "@/components/brand/brand-16-light.svg";
+import dark from "@/components/brand/brand-22-dark.svg";
+import light from "@/components/brand/brand-22-light.svg";
 
 export function Brand({ compact = false }: { compact?: boolean }) {
   const size = compact ? 16 : 22;

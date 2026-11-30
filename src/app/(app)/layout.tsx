@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
-import { IdleLockProvider } from "@/components/idle-lock-provider";
+import { IdleLockProvider } from "@/components/session/idle-lock-provider";
 import { AppShell } from "@/components/app-shell/app-shell";
 import { requireWebSession } from "@/server/auth";
 

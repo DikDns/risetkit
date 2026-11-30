@@ -5,6 +5,32 @@ import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "@/trpc/client";
 
+const INPUT_CLASS =
+  "w-full rounded border border-border-hairline bg-bg-canvas px-3 text-text-primary placeholder:text-text-muted";
+
+function formatCountdown(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+function resolveSignInError(cause: unknown): { message: string; retryAfterSeconds?: number } {
+  const data = cause instanceof TRPCClientError ? cause.data : undefined;
+  if (data?.code === "TOO_MANY_REQUESTS") {
+    const retryAfter = data.retryAfterSeconds;
+    const retryAfterSeconds =
+      typeof retryAfter === "number" && Number.isFinite(retryAfter) && retryAfter > 0
+        ? Math.ceil(retryAfter)
+        : undefined;
+    return {
+      message: "Too many failed attempts. Wait before trying again.",
+      retryAfterSeconds,
+    };
+  }
+  if (data?.code === "UNAUTHORIZED" || data?.code === "BAD_REQUEST") {
+    return { message: "Email or password is incorrect." };
+  }
+  return { message: "Couldn’t sign in. Try again." };
+}
+
 export function SignInForm({ next }: { next: string }) {
   const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
@@ -40,28 +66,18 @@ export function SignInForm({ next }: { next: string }) {
       await api.auth.login.mutate({ email, password });
       location.replace(next);
     } catch (cause) {
-      const data = cause instanceof TRPCClientError ? cause.data : undefined;
-      if (data?.code === "TOO_MANY_REQUESTS") {
-        const retryAfter = data.retryAfterSeconds;
-        if (typeof retryAfter === "number" && Number.isFinite(retryAfter) && retryAfter > 0) {
-          const seconds = Math.ceil(retryAfter);
-          setRemaining(seconds);
-          setRetryAt(Date.now() + seconds * 1_000);
-        }
-        setError("Too many failed attempts. Wait before trying again.");
-      } else if (data?.code === "UNAUTHORIZED" || data?.code === "BAD_REQUEST") {
-        setError("Email or password is incorrect.");
-      } else {
-        setError("Couldn’t sign in. Try again.");
+      const { message, retryAfterSeconds } = resolveSignInError(cause);
+      if (retryAfterSeconds) {
+        setRemaining(retryAfterSeconds);
+        setRetryAt(Date.now() + retryAfterSeconds * 1_000);
       }
+      setError(message);
       submitting.current = false;
       setPending(false);
     }
   }
 
-  const input = "w-full rounded border border-border-hairline bg-bg-canvas px-3 text-text-primary placeholder:text-text-muted";
   const passwordLabel = showPassword ? "Hide password" : "Show password";
-  const countdown = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
 
   return (
     <form className="mt-4 flex flex-col gap-4" onSubmit={signIn} aria-busy={pending}>
@@ -72,19 +88,19 @@ export function SignInForm({ next }: { next: string }) {
       )}
       <div className="grid gap-1">
         <label htmlFor="email">Email</label>
-        <input id="email" name="email" autoComplete="username" type="email" required className={`${input} h-[38px]`} />
+        <input id="email" name="email" autoComplete="username" type="email" required className={`${INPUT_CLASS} h-[38px]`} />
       </div>
       <div className="grid gap-1">
         <label htmlFor="password">Password</label>
         <div className="relative">
-          <input id="password" name="password" autoComplete="current-password" type={showPassword ? "text" : "password"} required className={`${input} h-[34px] pr-10`} />
+          <input id="password" name="password" autoComplete="current-password" type={showPassword ? "text" : "password"} required className={`${INPUT_CLASS} h-[34px] pr-10`} />
           <button type="button" aria-label={passwordLabel} title={passwordLabel} className="absolute inset-y-1 right-1 grid w-8 place-items-center rounded text-text-muted transition-colors hover:text-text-primary" onClick={() => setShowPassword(!showPassword)}>
             {showPassword ? <EyeOff aria-hidden="true" size={14} strokeWidth={1.75} /> : <Eye aria-hidden="true" size={14} strokeWidth={1.75} />}
           </button>
         </div>
       </div>
       <button type="submit" disabled={pending || remaining > 0} className="h-[33px] rounded bg-accent-primary px-3 text-center font-medium text-accent-on-primary transition-colors enabled:hover:bg-accent-primary/90 disabled:bg-border-hairline disabled:text-text-muted">
-        {remaining > 0 ? <span className="tabular-nums">Locked for {countdown}</span> : pending ? "Signing in…" : "Sign in"}
+        {remaining > 0 ? <span className="tabular-nums">Locked for {formatCountdown(remaining)}</span> : pending ? "Signing in…" : "Sign in"}
       </button>
     </form>
   );

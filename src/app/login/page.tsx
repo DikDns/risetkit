@@ -1,8 +1,8 @@
 import { LockKeyhole } from "lucide-react";
-import { Brand } from "@/components/brand-mark";
+import { Brand } from "@/components/brand/brand-mark";
 import { ThemeToggle } from "@/components/preferences";
 import { safeNextPath } from "@/components/session/lock";
-import { SignInForm } from "./sign-in-form";
+import { SignInForm } from "@/app/login/sign-in-form";
 
 type SearchParams = Promise<{ locked?: string | string[]; next?: string | string[] }>;
 
