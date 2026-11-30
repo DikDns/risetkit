@@ -1,0 +1,14 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<style>
+  @media (prefers-color-scheme: light) {
+    path[stroke] { stroke: #18181B; }
+    path[fill] { fill: #2563EB; }
+  }
+</style>
+<g id="BrandMark">
+<path id="Vector" d="M4.24 2.496H1.84C1.6272 2.496 1.456 2.6672 1.456 2.88V13.12C1.456 13.3328 1.6272 13.504 1.84 13.504H4.24" stroke-width="1.792" stroke-linejoin="round" stroke="#F4F4F5"/>
+<path id="Vector_2" d="M11.76 2.496H14.16C14.3728 2.496 14.544 2.6672 14.544 2.88V13.12C14.544 13.3328 14.3728 13.504 14.16 13.504H11.76" stroke-width="1.792" stroke-linejoin="round" stroke="#F4F4F5"/>
+<path id="Vector_3" d="M10.96 5.44H5.04V7.04H10.96V5.44Z" fill="#60A5FA"/>
+<path id="Vector_4" d="M9.04 8.8H5.04V10.4H9.04V8.8Z" fill="#60A5FA"/>
+</g>
+</svg>
