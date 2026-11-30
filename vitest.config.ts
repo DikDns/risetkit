@@ -8,5 +8,6 @@ export default defineConfig({
   test: {
     pool: "forks",
     isolate: true,
+    exclude: ["**/node_modules/**", "**/dist/**", "**/.next/**", "e2e/**", "tests/e2e/**", "**/*.spec.ts"],
   },
 });

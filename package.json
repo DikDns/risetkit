@@ -15,6 +15,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:e2e": "playwright test",
+    "build:agent": "tsup agent/cli/index.ts agent/mcp/index.ts --format esm --platform node --target node24 --out-dir dist/agent --clean",
     "db:push": "drizzle-kit push",
     "db:migrate": "drizzle-kit migrate",
     "generate-keys": "tsx scripts/generate-keys.ts",
@@ -44,6 +46,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.19.4",
     "@types/react": "^19.3.3",
@@ -53,6 +57,7 @@
     "eslint-config-next": "^16.4.6",
     "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
+    "tsup": "^9.0.0",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"

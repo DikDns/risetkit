@@ -4,6 +4,7 @@ import { createTRPCContext } from "@/server/api/trpc";
 import { sessionCookie, type SessionToken } from "@/server/session-token";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 const TRPC_ENDPOINT = "/api/trpc";
 const SESSION_REFRESH_INTERVAL_MS = 60_000;
@@ -13,11 +14,11 @@ function shouldRefreshSessionCookie(token: SessionToken, now: number): boolean {
   return now - token.lastActivity > SESSION_REFRESH_INTERVAL_MS && now < token.exp * MS_PER_SECOND;
 }
 
-function handler(request: Request) {
+async function handler(request: Request) {
   const responseHeaders = new Headers({ "Cache-Control": "no-store" });
   let refreshedCookie: string | undefined;
 
-  return fetchRequestHandler({
+  const response = await fetchRequestHandler({
     endpoint: TRPC_ENDPOINT,
     req: request,
     router: appRouter,
@@ -36,6 +37,18 @@ function handler(request: Request) {
       return { headers: responseHeaders };
     },
   });
+
+  if (response.headers.get("Cache-Control") !== "no-store") {
+    const headers = new Headers(response.headers);
+    headers.set("Cache-Control", "no-store");
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  }
+
+  return response;
 }
 
 export { handler as GET, handler as POST };

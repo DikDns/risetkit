@@ -13,15 +13,27 @@ import {
   type SotaFieldConflict,
 } from "@/lib/sota/conflict";
 import { createTRPCRouter, protectedProcedure, webOnlyProcedure } from "@/server/api/trpc";
+import { referenceMergeProcedures } from "@/server/api/routers/reference-merge";
 import { writeAuditLog } from "@/server/audit";
 import { decryptJson, decryptString, encryptJson, encryptString } from "@/server/crypto";
 import { type db } from "@/server/db";
-import { paperReferences, papers, references, researches } from "@/server/db/schema";
+import { paperReferences, papers, references, researches, zoteroConnections } from "@/server/db/schema";
+import { assertConnectionMatchesBinding } from "@/server/zotero/account-binding";
+import {
+  createZoteroClient,
+  ZoteroApiError,
+  ZoteroRateLimitError,
+  ZoteroTimeoutError,
+  type ZoteroClient,
+} from "@/server/zotero/client";
+import type { MappedZoteroReference } from "@/server/zotero/types";
+import { isBibliographicZoteroItem, mapZoteroItemToReference } from "@/server/zotero/venue-map";
 
 const AAD_REF_ABSTRACT = "references.abstract";
 const AAD_REF_LOCAL_PDF = "references.localPdfPath";
 const AAD_PAPER_REF_SOTA_FIELDS = "paperReferences.sotaFields";
 const AAD_PAPER_REF_RELEVANCE_NOTES = "paperReferences.relevanceNotes";
+const AAD_ZOTERO_API_KEY = "zoteroConnections.apiKey";
 
 const DOI_PREFIX_PATTERN = /^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i;
 
@@ -335,7 +347,69 @@ async function logAgentRefMutation(auth: AuthContext, targetId: string, tx?: DbT
   );
 }
 
-export const referenceRouter = createTRPCRouter({
+export type ReferenceRouterOptions = {
+  zoteroClient?: ZoteroClient;
+};
+
+function mapZoteroHydrationError(error: unknown): never {
+  if (error instanceof TRPCError) throw error;
+  if (error instanceof ZoteroRateLimitError) {
+    throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: error.message, cause: error });
+  }
+  if (error instanceof ZoteroTimeoutError) {
+    throw new TRPCError({ code: "TIMEOUT", message: error.message, cause: error });
+  }
+  if (error instanceof ZoteroApiError) {
+    if (error.status === 401 || error.status === 403) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "Zotero API key is invalid or unauthorized." });
+    }
+    if (error.status === 404) {
+      throw new TRPCError({ code: "NOT_FOUND", message: error.message });
+    }
+    throw new TRPCError({ code: "BAD_GATEWAY", message: error.message });
+  }
+  throw error;
+}
+
+async function tryHydrateReferenceFromZotero(
+  database: typeof db,
+  userId: string,
+  zoteroKey: string,
+  getClient: () => ZoteroClient,
+): Promise<MappedZoteroReference | null> {
+  const [connection] = await database
+    .select()
+    .from(zoteroConnections)
+    .where(eq(zoteroConnections.userId, userId))
+    .limit(1);
+
+  if (!connection) {
+    return null;
+  }
+
+  await assertConnectionMatchesBinding(database, connection.zoteroUserId);
+  const apiKey = decryptString(connection.apiKey, AAD_ZOTERO_API_KEY);
+  const remoteItem = await getClient()
+    .fetchItem(connection.zoteroUserId, apiKey, zoteroKey)
+    .catch(mapZoteroHydrationError);
+
+  if (!remoteItem) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "Zotero item was not found." });
+  }
+  if (!isBibliographicZoteroItem(remoteItem.data.itemType)) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Selected Zotero item is not a bibliographic reference.",
+    });
+  }
+
+  return mapZoteroItemToReference(remoteItem);
+}
+
+export function createReferenceRouter(options: ReferenceRouterOptions = {}) {
+  const getZoteroClient = () => options.zoteroClient ?? createZoteroClient();
+
+  return createTRPCRouter({
   listLibrary: protectedProcedure.input(listLibraryInputSchema).query(async ({ ctx, input }) => {
     const searchCondition = buildReferenceSearchCondition(input.search);
     const facetCondition = buildLibraryFacetCondition(input.facet);
@@ -433,6 +507,24 @@ export const referenceRouter = createTRPCRouter({
 
   upsert: protectedProcedure.input(upsertReferenceInputSchema).mutation(async ({ ctx, input }) => {
     const normalizedDoi = input.doi === undefined ? undefined : normalizeDoi(input.doi);
+    let hydrated: MappedZoteroReference | null = null;
+
+    if (!input.id && input.zoteroKey && !input.title) {
+      const [existingByKey] = await ctx.db
+        .select({ id: references.id })
+        .from(references)
+        .where(eq(references.zoteroKey, input.zoteroKey))
+        .limit(1);
+
+      if (!existingByKey) {
+        hydrated = await tryHydrateReferenceFromZotero(
+          ctx.db,
+          ctx.auth.userId,
+          input.zoteroKey,
+          getZoteroClient,
+        );
+      }
+    }
 
     return ctx.db.transaction(
       async (tx) => {
@@ -520,7 +612,8 @@ export const referenceRouter = createTRPCRouter({
           return decryptReferenceFull(updated);
         }
 
-        if (!input.title) {
+        const resolvedTitle = input.title ?? hydrated?.title;
+        if (!resolvedTitle) {
           throw new TRPCError({
             code: "BAD_REQUEST",
             message: "Title is required when creating a new reference.",
@@ -531,23 +624,29 @@ export const referenceRouter = createTRPCRouter({
         const [created] = await tx
           .insert(references)
           .values({
-            zoteroKey: input.zoteroKey ?? null,
-            zoteroUrl: input.zoteroUrl ?? null,
-            zoteroVersion: input.zoteroVersion ?? null,
-            zoteroCollectionKeys: input.zoteroCollectionKeys ?? [],
-            itemType: input.itemType ?? "journalArticle",
-            title: input.title,
-            authors: input.authors ?? [],
-            year: input.year ?? null,
-            venue: input.venue ?? null,
-            volume: input.volume ?? null,
-            issue: input.issue ?? null,
-            pages: input.pages ?? null,
-            doi: normalizedDoi ?? null,
-            url: input.url ?? null,
-            abstract: encryptString(input.abstract ?? null, AAD_REF_ABSTRACT),
-            tags: input.tags ?? [],
+            zoteroKey: input.zoteroKey ?? hydrated?.zoteroKey ?? null,
+            zoteroUrl: input.zoteroUrl !== undefined ? input.zoteroUrl : (hydrated?.zoteroUrl ?? null),
+            zoteroVersion:
+              input.zoteroVersion !== undefined ? input.zoteroVersion : (hydrated?.zoteroVersion ?? null),
+            zoteroCollectionKeys: input.zoteroCollectionKeys ?? hydrated?.zoteroCollectionKeys ?? [],
+            itemType: input.itemType ?? hydrated?.itemType ?? "journalArticle",
+            title: resolvedTitle,
+            authors: input.authors ?? hydrated?.authors ?? [],
+            year: input.year !== undefined ? input.year : (hydrated?.year ?? null),
+            venue: input.venue !== undefined ? input.venue : (hydrated?.venue ?? null),
+            volume: input.volume !== undefined ? input.volume : (hydrated?.volume ?? null),
+            issue: input.issue !== undefined ? input.issue : (hydrated?.issue ?? null),
+            pages: input.pages !== undefined ? input.pages : (hydrated?.pages ?? null),
+            doi: normalizedDoi !== undefined ? normalizedDoi : (hydrated?.doi ?? null),
+            url: input.url !== undefined ? input.url : (hydrated?.url ?? null),
+            abstract: encryptString(
+              input.abstract !== undefined ? input.abstract : (hydrated?.abstract ?? null),
+              AAD_REF_ABSTRACT,
+            ),
+            tags: input.tags ?? hydrated?.tags ?? [],
             localPdfPath: encryptString(input.localPdfPath ?? null, AAD_REF_LOCAL_PDF),
+            zoteroDeleted: hydrated?.zoteroDeleted ?? false,
+            lastSyncedAt: hydrated ? now : null,
             createdAt: now,
             updatedAt: now,
           })
@@ -970,4 +1069,10 @@ export const referenceRouter = createTRPCRouter({
         orderedPaperRefIds: input.orderedPaperRefIds,
       };
     }),
-});
+
+  previewMerge: referenceMergeProcedures.previewMerge,
+  merge: referenceMergeProcedures.mergeReferences,
+  });
+}
+
+export const referenceRouter = createReferenceRouter();
