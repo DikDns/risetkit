@@ -2,6 +2,7 @@
 /.next/
 /out/
 /coverage/
+/.vitest/
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
