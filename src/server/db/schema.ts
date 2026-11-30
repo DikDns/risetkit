@@ -174,6 +174,9 @@ export const auditActions = [
   "token_created", "token_revoked", "token_rotated", "session_locked", "agent_mutation",
 ] as const;
 
+const sqlStringList = (values: readonly string[]) =>
+  sql.raw(values.map((value) => `'${value}'`).join(", "));
+
 export const accessLogs = sqliteTable("access_logs", {
   id: id(),
   userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
@@ -185,8 +188,8 @@ export const accessLogs = sqliteTable("access_logs", {
   createdAt: createdAt(),
 }, (table) => [
   index("access_logs_created_at_idx").on(table.createdAt),
-  check("access_logs_actor_type", sql`${table.actorType} in (${sql.raw(auditActors.map((actor) => "'" + actor + "'").join(", "))})`),
-  check("access_logs_action", sql`${table.action} in (${sql.raw(auditActions.map((action) => "'" + action + "'").join(", "))})`),
+  check("access_logs_actor_type", sql`${table.actorType} in (${sqlStringList(auditActors)})`),
+  check("access_logs_action", sql`${table.action} in (${sqlStringList(auditActions)})`),
 ]);
 
 export const appSettings = sqliteTable("app_settings", {

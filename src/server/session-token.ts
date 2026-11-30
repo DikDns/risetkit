@@ -1,8 +1,11 @@
-import { SignJWT, jwtVerify } from "jose";
+import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 
 export const SESSION_COOKIE = "risetkit_session";
-const sessionLifetimeSeconds = 7 * 24 * 60 * 60;
-const signingKey = () => new TextEncoder().encode(process.env.AUTH_SECRET);
+
+const JWT_ALGORITHM = "HS256";
+const MIN_AUTH_SECRET_LENGTH = 32;
+const MS_PER_SECOND = 1_000;
+const SESSION_LIFETIME_SECONDS = 7 * 24 * 60 * 60;
 
 type SessionClaims = {
   userId: string;
@@ -13,37 +16,64 @@ type SessionClaims = {
 
 export type SessionToken = SessionClaims & { iat: number; exp: number };
 
-export function createSessionToken(user: Omit<SessionClaims, "lastActivity">): SessionToken {
-  const now = Date.now();
-  const iat = Math.floor(now / 1000);
-  return { ...user, lastActivity: now, iat, exp: iat + sessionLifetimeSeconds };
+const getSigningKey = () => new TextEncoder().encode(process.env.AUTH_SECRET);
+
+function signSessionToken({ iat, exp, ...claims }: SessionToken) {
+  return new SignJWT(claims)
+    .setProtectedHeader({ alg: JWT_ALGORITHM })
+    .setIssuedAt(iat)
+    .setExpirationTime(exp)
+    .sign(getSigningKey());
 }
 
-export function signSessionToken({ iat, exp, ...claims }: SessionToken) {
-  return new SignJWT(claims).setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt(iat).setExpirationTime(exp).sign(signingKey());
+function parseSessionToken(payload: JWTPayload): SessionToken | null {
+  const { userId, email, sv, lastActivity, iat, exp } = payload;
+  const hasValidIdentity = typeof userId === "string" && typeof email === "string";
+  const hasValidVersion = typeof sv === "number" && Number.isSafeInteger(sv) && sv >= 1;
+  const hasValidTimestamps =
+    typeof iat === "number" &&
+    typeof exp === "number" &&
+    typeof lastActivity === "number" &&
+    Number.isSafeInteger(lastActivity) &&
+    exp === iat + SESSION_LIFETIME_SECONDS &&
+    lastActivity >= iat * MS_PER_SECOND &&
+    lastActivity < exp * MS_PER_SECOND;
+
+  if (!hasValidIdentity || !hasValidVersion || !hasValidTimestamps) {
+    return null;
+  }
+
+  return { userId, email, sv, lastActivity, iat, exp };
+}
+
+export function createSessionToken(user: Omit<SessionClaims, "lastActivity">): SessionToken {
+  const now = Date.now();
+  const iat = Math.floor(now / MS_PER_SECOND);
+  return { ...user, lastActivity: now, iat, exp: iat + SESSION_LIFETIME_SECONDS };
 }
 
 export async function verifySessionToken(cookie: string | undefined): Promise<SessionToken | null> {
-  if (!cookie || (process.env.AUTH_SECRET?.length ?? 0) < 32) return null;
+  if (!cookie || (process.env.AUTH_SECRET?.length ?? 0) < MIN_AUTH_SECRET_LENGTH) {
+    return null;
+  }
   try {
-    const { payload } = await jwtVerify(cookie, signingKey(), {
-      algorithms: ["HS256"], requiredClaims: ["exp", "iat"], maxTokenAge: sessionLifetimeSeconds,
+    const { payload } = await jwtVerify(cookie, getSigningKey(), {
+      algorithms: [JWT_ALGORITHM],
+      requiredClaims: ["exp", "iat"],
+      maxTokenAge: SESSION_LIFETIME_SECONDS,
     });
-    const { userId, email, sv, lastActivity, iat, exp } = payload;
-    if (typeof userId !== "string" || typeof email !== "string" ||
-      typeof sv !== "number" || !Number.isSafeInteger(sv) || sv < 1 ||
-      typeof lastActivity !== "number" || !Number.isSafeInteger(lastActivity) ||
-      typeof iat !== "number" || typeof exp !== "number" || exp !== iat + sessionLifetimeSeconds ||
-      lastActivity < iat * 1000 || lastActivity >= exp * 1000) return null;
-    return { userId, email, sv, lastActivity, iat, exp };
+    return parseSessionToken(payload);
   } catch {
     return null;
   }
 }
 
 export async function sessionCookie(token: SessionToken | null) {
-  const attributes = `HttpOnly; SameSite=Lax; Path=/${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
-  if (!token) return `${SESSION_COOKIE}=; Max-Age=0; ${attributes}`;
-  return `${SESSION_COOKIE}=${await signSessionToken(token)}; Expires=${new Date(token.exp * 1000).toUTCString()}; ${attributes}`;
+  const secureFlag = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  const attributes = `HttpOnly; SameSite=Lax; Path=/${secureFlag}`;
+  if (!token) {
+    return `${SESSION_COOKIE}=; Max-Age=0; ${attributes}`;
+  }
+  const expires = new Date(token.exp * MS_PER_SECOND).toUTCString();
+  return `${SESSION_COOKIE}=${await signSessionToken(token)}; Expires=${expires}; ${attributes}`;
 }

@@ -8,15 +8,17 @@ import { client, db } from "@/server/db";
 import { users } from "@/server/db/schema";
 import { hashPassword, passwordMaxLength } from "@/server/password";
 
-const ownerInput = z.object({
+const STDIN_FD = 0;
+
+const ownerInputSchema = z.object({
   email: z.string().trim().email().toLowerCase(),
   name: z.string().trim().min(1),
   password: z.string().min(1).max(passwordMaxLength),
 });
 
-async function readOwner(): Promise<unknown> {
-  if (!process.stdin.isTTY) return JSON.parse(readFileSync(0, "utf8"));
+type OwnerInput = z.infer<typeof ownerInputSchema>;
 
+async function readOwnerFromTty(): Promise<unknown> {
   let hideOutput = false;
   const output = new Writable({
     write(chunk, encoding, done) {
@@ -38,25 +40,43 @@ async function readOwner(): Promise<unknown> {
   }
 }
 
+function readOwnerInput(): Promise<unknown> {
+  if (!process.stdin.isTTY) {
+    return Promise.resolve(JSON.parse(readFileSync(STDIN_FD, "utf8")));
+  }
+  return readOwnerFromTty();
+}
+
+async function upsertOwner({ email, name, password }: OwnerInput): Promise<boolean> {
+  const passwordHash = await hashPassword(password);
+  const passwordChangedAt = new Date();
+  return db.transaction(async (tx) => {
+    const [owner] = await tx.select({ id: users.id }).from(users).where(eq(users.role, "owner")).limit(1);
+    if (owner) {
+      await tx
+        .update(users)
+        .set({
+          email,
+          name,
+          passwordHash,
+          passwordChangedAt,
+          sessionVersion: sql`${users.sessionVersion} + 1`,
+        })
+        .where(eq(users.id, owner.id));
+      return true;
+    }
+    await tx.insert(users).values({ email, name, passwordHash, passwordChangedAt });
+    return false;
+  });
+}
+
 try {
-  const input = ownerInput.safeParse(await readOwner());
-  if (!input.success) {
+  const parsed = ownerInputSchema.safeParse(await readOwnerInput());
+  if (!parsed.success) {
     console.error("Enter a valid email, name, and password.");
     process.exitCode = 1;
   } else {
-    const { email, name, password } = input.data;
-    const passwordHash = await hashPassword(password);
-    const passwordChangedAt = new Date();
-    const updated = await db.transaction(async (tx) => {
-      const [owner] = await tx.select({ id: users.id }).from(users).where(eq(users.role, "owner")).limit(1);
-      if (owner) {
-        await tx.update(users).set({ email, name, passwordHash, passwordChangedAt, sessionVersion: sql`${users.sessionVersion} + 1` })
-          .where(eq(users.id, owner.id));
-        return true;
-      }
-      await tx.insert(users).values({ email, name, passwordHash, passwordChangedAt });
-      return false;
-    });
+    const updated = await upsertOwner(parsed.data);
     console.log(updated ? "Owner updated. Existing sessions are invalid." : "Owner created.");
   }
 } catch {

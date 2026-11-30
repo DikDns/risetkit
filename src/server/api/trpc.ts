@@ -1,17 +1,23 @@
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
-import { authenticateApiToken, validateWebSession } from "../auth";
-import { db } from "../db";
-import { LoginRateLimitError } from "../rate-limit";
-import { SESSION_COOKIE, verifySessionToken } from "../session-token";
+import { authenticateApiToken, validateWebSession } from "@/server/auth";
+import { db } from "@/server/db";
+import { LoginRateLimitError } from "@/server/rate-limit";
+import { SESSION_COOKIE, verifySessionToken } from "@/server/session-token";
+
+const SESSION_COOKIE_PATTERN = new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]*)`);
+const INTERNAL_ERROR_MESSAGE = "Something went wrong.";
+
+function extractSessionCookie(headers: Headers): string | undefined {
+  return headers.get("cookie")?.match(SESSION_COOKIE_PATTERN)?.[1];
+}
 
 export async function createTRPCContext({ headers, responseHeaders = new Headers() }: {
   headers: Headers;
   responseHeaders?: Headers;
 }) {
   const authorization = headers.get("authorization");
-  const cookie = headers.get("cookie")?.match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]*)`))?.[1];
-  const sessionToken = await verifySessionToken(cookie);
+  const sessionToken = await verifySessionToken(extractSessionCookie(headers));
   const apiAuth = authorization ? await authenticateApiToken(authorization) : null;
   const webSession = apiAuth ? null : await validateWebSession(sessionToken);
   const auth = apiAuth ?? (webSession && { type: "web_session" as const, ...webSession });
@@ -24,7 +30,7 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
   errorFormatter({ shape, error }) {
     return {
       ...shape,
-      message: error.code === "INTERNAL_SERVER_ERROR" ? "Something went wrong." : shape.message,
+      message: error.code === "INTERNAL_SERVER_ERROR" ? INTERNAL_ERROR_MESSAGE : shape.message,
       data: {
         ...shape.data,
         stack: undefined,
