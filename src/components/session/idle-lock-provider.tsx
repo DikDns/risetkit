@@ -1,16 +1,30 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { api } from "@/trpc/client";
 import {
   FLUSH_TIMEOUT,
-  FLUSH_WARNING_KEY,
   flushPendingEdits,
-  safeNextPath,
   type PendingEdit,
   type PendingFlush,
 } from "@/components/session/lock";
 import { SessionLockOverlays } from "@/components/session/lock-overlays";
+import {
+  buildLockedLoginUrl,
+  consumeUnsavedFlushWarning,
+  createSotaFlushRegistry,
+  persistUnsavedFlushWarning,
+  SotaFlushRegistryContext,
+} from "@/components/session/sota-flush-registry";
 import { useIdleActivity } from "@/components/session/use-idle-activity";
 
 type IdleLock = {
@@ -34,26 +48,6 @@ export function useLockFlush(edit: PendingEdit | null) {
   }, [register, edit]);
 }
 
-function consumeFlushWarning(): boolean {
-  try {
-    if (sessionStorage.getItem(FLUSH_WARNING_KEY) === "true") {
-      sessionStorage.removeItem(FLUSH_WARNING_KEY);
-      return true;
-    }
-  } catch {
-    // Storage may be blocked by browser settings.
-  }
-  return false;
-}
-
-function persistFlushWarning() {
-  try {
-    sessionStorage.setItem(FLUSH_WARNING_KEY, "true");
-  } catch {
-    // Storage may be blocked by browser settings.
-  }
-}
-
 type Props = {
   children: ReactNode;
   lastActivity: number;
@@ -67,34 +61,44 @@ export function IdleLockProvider({ children, lastActivity, idleTimeoutMinutes }:
   const [busy, setBusy] = useState(false);
   const [lockError, setLockError] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const handlers = useRef(new Set<PendingEdit>());
+
+  const sotaRegistry = useMemo(() => createSotaFlushRegistry(), []);
+  const legacyEditCounter = useRef(0);
   const flushInProgress = useRef<PendingFlush | null>(null);
   const manualLockInProgress = useRef(false);
   const logoutInProgress = useRef<ReturnType<typeof api.auth.logout.mutate> | null>(null);
   const isLeaving = useRef(false);
 
-  const register = useCallback((edit: PendingEdit) => {
-    handlers.current.add(edit);
-    return () => {
-      handlers.current.delete(edit);
-    };
-  }, []);
+  const register = useCallback(
+    (edit: PendingEdit) => {
+      legacyEditCounter.current += 1;
+      const id = `legacy-edit-${legacyEditCounter.current}`;
+      return sotaRegistry.register({
+        id,
+        label: edit.description,
+        flush: edit.save,
+      });
+    },
+    [sotaRegistry],
+  );
 
   const flush = useCallback(() => {
     if (flushInProgress.current) return flushInProgress.current;
-    const pending = flushPendingEdits(Array.from(handlers.current));
+    const pending = flushPendingEdits(sotaRegistry.toPendingEdits());
     flushInProgress.current = pending;
     void pending.result.then(() => {
       if (flushInProgress.current === pending) flushInProgress.current = null;
     });
     return pending;
-  }, []);
+  }, [sotaRegistry]);
 
   const finishLock = useCallback(async (force: boolean, hasUnsavedEdits: boolean) => {
     if (isLeaving.current || (!force && logoutInProgress.current)) return;
-    const logout = logoutInProgress.current ?? api.auth.logout.mutate(undefined, {
-      signal: force ? undefined : AbortSignal.timeout(FLUSH_TIMEOUT),
-    });
+    const logout =
+      logoutInProgress.current ??
+      api.auth.logout.mutate(undefined, {
+        signal: force ? undefined : AbortSignal.timeout(FLUSH_TIMEOUT),
+      });
     logoutInProgress.current = logout;
 
     if (force) {
@@ -112,40 +116,46 @@ export function IdleLockProvider({ children, lastActivity, idleTimeoutMinutes }:
     isLeaving.current = true;
     setLeaving(true);
 
-    if (hasUnsavedEdits) persistFlushWarning();
-    const next = safeNextPath(location.pathname + location.search + location.hash);
-    location.replace(`/login?${new URLSearchParams({ locked: "1", next })}`);
+    if (hasUnsavedEdits) persistUnsavedFlushWarning();
+    const loginUrl = buildLockedLoginUrl(location.pathname + location.search + location.hash);
+    location.replace(loginUrl);
   }, []);
 
-  const lockManually = useCallback(async (skipSave = false) => {
-    if (manualLockInProgress.current || isLeaving.current) return;
-    manualLockInProgress.current = true;
-    setBusy(true);
-    setLockError(false);
-    try {
-      if (skipSave) {
-        await finishLock(false, true);
-      } else {
-        const problems = await flush().result;
-        setUnsaved(problems);
-        if (problems.length === 0) await finishLock(false, false);
+  const lockManually = useCallback(
+    async (skipSave = false) => {
+      if (manualLockInProgress.current || isLeaving.current) return;
+      manualLockInProgress.current = true;
+      setBusy(true);
+      setLockError(false);
+      try {
+        if (skipSave) {
+          await finishLock(false, true);
+        } else {
+          const problems = await flush().result;
+          setUnsaved(problems);
+          if (problems.length === 0) await finishLock(false, false);
+        }
+      } finally {
+        manualLockInProgress.current = false;
+        if (!isLeaving.current) setBusy(false);
       }
-    } finally {
-      manualLockInProgress.current = false;
-      if (!isLeaving.current) setBusy(false);
-    }
-  }, [finishLock, flush]);
+    },
+    [finishLock, flush],
+  );
 
   useEffect(() => {
-    if (consumeFlushWarning()) {
+    if (consumeUnsavedFlushWarning()) {
       queueMicrotask(() => setSaveWarning(true));
     }
   }, []);
 
   const isLoggingOut = useCallback(() => logoutInProgress.current !== null, []);
-  const handleIdleExpire = useCallback((hasUnsavedEdits: boolean) => {
-    void finishLock(true, hasUnsavedEdits);
-  }, [finishLock]);
+  const handleIdleExpire = useCallback(
+    (hasUnsavedEdits: boolean) => {
+      void finishLock(true, hasUnsavedEdits);
+    },
+    [finishLock],
+  );
 
   const staySignedIn = useIdleActivity({
     lastActivity,
@@ -157,23 +167,30 @@ export function IdleLockProvider({ children, lastActivity, idleTimeoutMinutes }:
     onIdleExpire: handleIdleExpire,
   });
 
+  const idleLockValue = useMemo<IdleLock>(
+    () => ({ lock: () => void lockManually(), busy, register }),
+    [busy, lockManually, register],
+  );
+
   return (
-    <IdleLockContext.Provider value={{ lock: () => void lockManually(), busy, register }}>
-      {!leaving && children}
-      {!leaving && (
-        <SessionLockOverlays
-          idleWarning={warning}
-          saveWarning={saveWarning}
-          lockError={lockError}
-          unsaved={unsaved}
-          busy={busy}
-          onStaySignedIn={staySignedIn}
-          onDismissSaveWarning={() => setSaveWarning(false)}
-          onCloseUnsaved={() => setUnsaved([])}
-          onRetrySave={() => void lockManually()}
-          onLockAnyway={() => void lockManually(true)}
-        />
-      )}
-    </IdleLockContext.Provider>
+    <SotaFlushRegistryContext.Provider value={sotaRegistry}>
+      <IdleLockContext.Provider value={idleLockValue}>
+        {!leaving && children}
+        {!leaving && (
+          <SessionLockOverlays
+            idleWarning={warning}
+            saveWarning={saveWarning}
+            lockError={lockError}
+            unsaved={unsaved}
+            busy={busy}
+            onStaySignedIn={staySignedIn}
+            onDismissSaveWarning={() => setSaveWarning(false)}
+            onCloseUnsaved={() => setUnsaved([])}
+            onRetrySave={() => void lockManually()}
+            onLockAnyway={() => void lockManually(true)}
+          />
+        )}
+      </IdleLockContext.Provider>
+    </SotaFlushRegistryContext.Provider>
   );
 }

@@ -1,10 +1,20 @@
 "use client";
 
-import { LockKeyhole } from "lucide-react";
-import { Dialog } from "radix-ui";
+import { AlertTriangle, LockKeyhole } from "lucide-react";
+import { UNSAVED_FLUSH_WARNING_MESSAGE } from "@/components/session/sota-flush-registry";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
-const TOAST_CLASS = "fixed right-3 z-30 flex max-w-[calc(100vw-24px)] items-center gap-3 rounded-md border px-4 py-3 shadow-sm";
-const ACTION_BUTTON_CLASS = "shrink-0 rounded border border-border-hairline px-3 py-1.5 font-medium transition-colors hover:bg-accent-wash disabled:opacity-50";
+const TOAST_CLASS =
+  "fixed right-3 z-30 flex max-w-[calc(100vw-24px)] items-center gap-3 rounded-md border px-4 py-3 text-[12px]/[1.4] shadow-sm transition-opacity duration-150";
 
 type SessionLockOverlaysProps = {
   idleWarning: boolean;
@@ -34,23 +44,27 @@ export function SessionLockOverlays({
   return (
     <>
       {idleWarning && (
-        <aside data-idle-warning className={`${TOAST_CLASS} bottom-3 border-accent-primary bg-accent-wash`}>
+        <aside data-idle-warning className={`${TOAST_CLASS} bottom-3 border-accent-primary bg-accent-wash text-text-primary`}>
           <p role="status">Your workspace will lock in less than a minute.</p>
-          <button type="button" className={ACTION_BUTTON_CLASS} onClick={onStaySignedIn}>
+          <Button variant="secondary" size="sm" onClick={onStaySignedIn}>
             Stay signed in
-          </button>
+          </Button>
         </aside>
       )}
       {saveWarning && (
         <aside className={`${TOAST_CLASS} top-15 border-border-hairline bg-status-pending-fill text-status-pending-text`}>
-          <p role="status">We couldn’t confirm that all your table edits were saved.</p>
-          <button type="button" className={ACTION_BUTTON_CLASS} onClick={onDismissSaveWarning}>
+          <AlertTriangle size={15} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
+          <p role="status">{UNSAVED_FLUSH_WARNING_MESSAGE}</p>
+          <Button variant="secondary" size="sm" onClick={onDismissSaveWarning}>
             Dismiss
-          </button>
+          </Button>
         </aside>
       )}
       {lockError && unsaved.length === 0 && (
-        <div role="alert" className={`${TOAST_CLASS} top-15 border-status-danger-border bg-status-danger-fill text-status-danger-text`}>
+        <div
+          role="alert"
+          className={`${TOAST_CLASS} top-15 border-status-danger-border bg-status-danger-fill text-status-danger-text`}
+        >
           Couldn’t lock the workspace. Try again.
         </div>
       )}
@@ -84,44 +98,49 @@ function UnsavedEditsDialog({
   onLockAnyway,
 }: UnsavedEditsDialogProps) {
   return (
-    <Dialog.Root
+    <Dialog
       open={unsaved.length > 0}
       onOpenChange={(open) => {
         if (!open && !busy) onClose();
       }}
     >
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100vw-24px)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border-hairline bg-bg-surface p-5">
-          <Dialog.Title className="flex items-center gap-2 text-[15px] font-semibold">
-            <LockKeyhole aria-hidden="true" size={16} strokeWidth={1.75} /> Unsaved edits
-          </Dialog.Title>
-          <Dialog.Description className="mt-2 text-text-muted">
-            Some edits couldn’t be saved. Locking now may discard them.
-          </Dialog.Description>
-          <ul className="mt-2 list-disc space-y-1 ps-5">
-            {unsaved.map((description, index) => (
-              <li key={index}>{description}</li>
+      <DialogContent size="sm" showCloseButton={!busy}>
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <LockKeyhole aria-hidden="true" size={16} strokeWidth={1.75} />
+            Unsaved SOTA edits
+          </DialogTitle>
+          <DialogDescription>
+            The following table edits could not be confirmed saved within 3 seconds. Locking now may discard them.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <ul className="space-y-1.5 rounded-md border border-border-hairline bg-bg-canvas px-3 py-2.5 text-[12px]/[1.4]">
+            {unsaved.map((label, index) => (
+              <li key={`${label}-${index}`} className="flex items-center gap-2 text-text-primary">
+                <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-status-pending-text" />
+                <span className="truncate font-mono text-[11px]">{label}</span>
+              </li>
             ))}
           </ul>
           {lockError && (
-            <p role="alert" className="mt-3 text-status-danger-text">
+            <p role="alert" className="mt-3 text-[12px] text-status-danger-text">
               Couldn’t lock the workspace. Try again.
             </p>
           )}
-          <div className="mt-5 flex flex-wrap justify-end gap-2">
-            <Dialog.Close className={ACTION_BUTTON_CLASS} disabled={busy}>
-              Cancel
-            </Dialog.Close>
-            <button type="button" className={ACTION_BUTTON_CLASS} disabled={busy} onClick={onRetrySave}>
-              {busy ? "Working…" : "Retry Save"}
-            </button>
-            <button type="button" className={ACTION_BUTTON_CLASS} disabled={busy} onClick={onLockAnyway}>
-              Lock Anyway
-            </button>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="ghost" size="sm" disabled={busy} onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="secondary" size="sm" disabled={busy} onClick={onRetrySave}>
+            {busy ? "Saving…" : "Retry Save"}
+          </Button>
+          <Button variant="danger" size="sm" disabled={busy} onClick={onLockAnyway}>
+            Lock Anyway
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
