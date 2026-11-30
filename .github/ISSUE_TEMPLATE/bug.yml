@@ -1,0 +1,14 @@
+name: Bug report
+description: Report behavior that differs from what you expected.
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: Describe what happened and what you expected. Use synthetic data.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true

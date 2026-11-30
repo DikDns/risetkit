@@ -1,0 +1,12 @@
+name: Feature request
+description: Describe a change that would help you use RisetKit.
+body:
+  - type: textarea
+    attributes:
+      label: What do you need to do?
+      description: Describe your workflow and the problem you encounter.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What change would help?

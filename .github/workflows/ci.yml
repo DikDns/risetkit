@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - name: Build
+        run: |
+          export AUTH_SECRET="$(openssl rand -hex 32)"
+          export DATA_ENCRYPTION_KEY="$(openssl rand -hex 32)"
+          export TURSO_DATABASE_URL=file:ci.db
+          export PUBLIC_LANDING_ENABLED=false
+          pnpm build
