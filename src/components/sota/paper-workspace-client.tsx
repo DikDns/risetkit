@@ -177,7 +177,7 @@ export function PaperWorkspaceClient({
   const paperStatusVariant = PAPER_STATUS_VARIANTS[paper.status as PaperStatus] ?? "neutral";
 
   return (
-    <div className="mx-auto max-w-[1280px] space-y-6">
+    <div className="mx-auto w-full min-w-0 max-w-[1280px] space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">

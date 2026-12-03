@@ -160,7 +160,7 @@ export function LibraryClient({ initialData, zoteroConnected }: LibraryClientPro
   }
 
   return (
-    <div className="mx-auto max-w-[1280px] space-y-6">
+    <div className="mx-auto w-full min-w-0 max-w-[1280px] space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-baseline gap-2.5">
           <h1 className="text-[22px]/[1.18] font-bold tracking-[-0.03em] text-text-primary">

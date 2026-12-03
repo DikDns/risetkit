@@ -56,5 +56,5 @@ export function TabsContent({
   className,
   ...props
 }: ComponentPropsWithoutRef<typeof RadixTabs.Content>) {
-  return <RadixTabs.Content className={cn("mt-4 focus-visible:outline-none", className)} {...props} />;
+  return <RadixTabs.Content className={cn("mt-4 min-w-0 focus-visible:outline-none", className)} {...props} />;
 }

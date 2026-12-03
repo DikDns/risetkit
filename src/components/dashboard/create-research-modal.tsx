@@ -54,6 +54,13 @@ export function CreateResearchModal({
   const [slugTouched, setSlugTouched] = useState(false);
   const [status, setStatus] = useState<ResearchStatus>("active");
   const [isPrimaryFocus, setIsPrimaryFocus] = useState(defaultPrimaryFocus);
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setIsPrimaryFocus(defaultPrimaryFocus);
+    }
+  }
   const [sourceDocUrl, setSourceDocUrl] = useState("");
   const [workspacePath, setWorkspacePath] = useState("");
   const [repoPath, setRepoPath] = useState("");
