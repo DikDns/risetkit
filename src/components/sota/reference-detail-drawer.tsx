@@ -88,6 +88,7 @@ function DrawerSotaField({
   const savedRef = useRef(savedValue);
   const updatedAtRef = useRef(paperRef.updatedAt);
   const savingRef = useRef(false);
+  const inFlightSaveRef = useRef<Promise<void> | null>(null);
 
   const [prevSaved, setPrevSaved] = useState({ id: paperRef.id, value: savedValue });
   if (prevSaved.id !== paperRef.id || prevSaved.value !== savedValue) {
@@ -117,40 +118,46 @@ function DrawerSotaField({
 
   const commitField = useCallback(
     async (nextValue: string, options: { force: boolean; overrideUpdatedAtMs?: number }) => {
-      if (savingRef.current) return;
+      if (inFlightSaveRef.current) return inFlightSaveRef.current;
       if (!options.force && nextValue === savedRef.current) {
         setConflict(null);
         setErrorMessage("");
         return;
       }
 
-      savingRef.current = true;
-      setSaving(true);
-      setErrorMessage("");
+      const promise = (async () => {
+        savingRef.current = true;
+        setSaving(true);
+        setErrorMessage("");
 
-      try {
-        const result = await api.reference.patchSotaField.mutate({
-          paperReferenceId: paperRef.id,
-          key: column.key,
-          value: nextValue,
-          expectedUpdatedAt: options.overrideUpdatedAtMs ?? toUpdatedAtMs(updatedAtRef.current),
-          force: options.force,
-        });
-        onSotaPatched(paperRef.id, result.sotaFields, result.updatedAt);
-        setConflict(null);
-        setSavedBriefly(true);
-      } catch (cause) {
-        const parsed = parseConflictPayload(cause);
-        if (parsed?.type === "sota_field_conflict") {
-          setConflict(parsed);
+        try {
+          const result = await api.reference.patchSotaField.mutate({
+            paperReferenceId: paperRef.id,
+            key: column.key,
+            value: nextValue,
+            expectedUpdatedAt: options.overrideUpdatedAtMs ?? toUpdatedAtMs(updatedAtRef.current),
+            force: options.force,
+          });
+          onSotaPatched(paperRef.id, result.sotaFields, result.updatedAt);
+          setConflict(null);
+          setSavedBriefly(true);
+        } catch (cause) {
+          const parsed = parseConflictPayload(cause);
+          if (parsed?.type === "sota_field_conflict") {
+            setConflict(parsed);
+            throw cause;
+          }
+          setErrorMessage(extractErrorMessage(cause, `Could not save ${column.label}.`));
           throw cause;
+        } finally {
+          savingRef.current = false;
+          inFlightSaveRef.current = null;
+          setSaving(false);
         }
-        setErrorMessage(extractErrorMessage(cause, `Could not save ${column.label}.`));
-        throw cause;
-      } finally {
-        savingRef.current = false;
-        setSaving(false);
-      }
+      })();
+
+      inFlightSaveRef.current = promise;
+      return promise;
     },
     [column.key, column.label, onSotaPatched, paperRef.id],
   );

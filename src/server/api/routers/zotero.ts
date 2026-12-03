@@ -155,7 +155,10 @@ async function loadVerifiedConnection(db: typeof rootDb, userId: string) {
 export function createZoteroRouter(options: ZoteroRouterOptions = {}) {
   const getClient = () => options.client ?? createZoteroClient();
   const syncBudgetMs = options.syncBudgetMs ?? DEFAULT_SYNC_BUDGET_MS;
-  const syncPageSize = options.syncPageSize ?? DEFAULT_SYNC_PAGE_SIZE;
+  const envPageSize = Number(process.env.ZOTERO_SYNC_PAGE_SIZE);
+  const syncPageSize =
+    options.syncPageSize ??
+    (Number.isFinite(envPageSize) && envPageSize > 0 ? envPageSize : DEFAULT_SYNC_PAGE_SIZE);
   const now = options.now ?? (() => Date.now());
 
   return createTRPCRouter({

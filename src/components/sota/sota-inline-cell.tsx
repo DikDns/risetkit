@@ -55,6 +55,7 @@ export function SotaInlineCell({
   const draftRef = useRef(draft);
   const valueRef = useRef(value);
   const savingRef = useRef(false);
+  const inFlightSaveRef = useRef<Promise<void> | null>(null);
   const skipBlurRef = useRef(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -109,7 +110,7 @@ export function SotaInlineCell({
       nextValue: string,
       options: { force: boolean; overrideUpdatedAtMs?: number; closeAfter: boolean },
     ) => {
-      if (savingRef.current) return;
+      if (inFlightSaveRef.current) return inFlightSaveRef.current;
       if (!options.force && nextValue === valueRef.current) {
         if (options.closeAfter) {
           setEditing(false);
@@ -119,36 +120,42 @@ export function SotaInlineCell({
         return;
       }
 
-      savingRef.current = true;
-      setSaving(true);
-      setErrorMessage("");
+      const promise = (async () => {
+        savingRef.current = true;
+        setSaving(true);
+        setErrorMessage("");
 
-      try {
-        await onCommit(nextValue, {
-          force: options.force,
-          overrideUpdatedAtMs: options.overrideUpdatedAtMs,
-        });
-        setConflict(null);
-        if (options.closeAfter) {
-          setEditing(false);
-        }
-        setSavedBriefly(true);
-      } catch (cause) {
-        const parsed = parseConflictPayload(cause);
-        if (
-          parsed &&
-          (parsed.type === "sota_field_conflict" || parsed.type === "proposed_cell_conflict")
-        ) {
-          setConflict(parsed);
-          setEditing(true);
+        try {
+          await onCommit(nextValue, {
+            force: options.force,
+            overrideUpdatedAtMs: options.overrideUpdatedAtMs,
+          });
+          setConflict(null);
+          if (options.closeAfter) {
+            setEditing(false);
+          }
+          setSavedBriefly(true);
+        } catch (cause) {
+          const parsed = parseConflictPayload(cause);
+          if (
+            parsed &&
+            (parsed.type === "sota_field_conflict" || parsed.type === "proposed_cell_conflict")
+          ) {
+            setConflict(parsed);
+            setEditing(true);
+            throw cause;
+          }
+          setErrorMessage(extractErrorMessage(cause, "Could not save cell."));
           throw cause;
+        } finally {
+          savingRef.current = false;
+          inFlightSaveRef.current = null;
+          setSaving(false);
         }
-        setErrorMessage(extractErrorMessage(cause, "Could not save cell."));
-        throw cause;
-      } finally {
-        savingRef.current = false;
-        setSaving(false);
-      }
+      })();
+
+      inFlightSaveRef.current = promise;
+      return promise;
     },
     [onCommit],
   );

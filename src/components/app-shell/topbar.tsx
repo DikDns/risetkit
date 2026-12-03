@@ -130,6 +130,7 @@ export function AppTopbar({
         <button
           type="button"
           disabled={busy}
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => lock()}
           className="inline-flex items-center gap-1.5 rounded-md border border-border-hairline bg-bg-canvas px-2.5 py-1.5 font-medium transition-colors duration-150 enabled:hover:bg-accent-wash disabled:opacity-50"
         >

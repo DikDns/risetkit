@@ -139,8 +139,15 @@ export type ZoteroClient = {
 };
 
 export function createZoteroClient(config: ZoteroClientConfig = {}): ZoteroClient {
-  const baseUrl = (config.baseUrl ?? DEFAULT_ZOTERO_BASE_URL).replace(/\/+$/, "");
-  const requestTimeoutMs = config.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
+  const baseUrl = (
+    config.baseUrl ??
+    process.env.ZOTERO_API_BASE_URL?.trim() ??
+    DEFAULT_ZOTERO_BASE_URL
+  ).replace(/\/+$/, "");
+  const envTimeoutMs = Number(process.env.ZOTERO_REQUEST_TIMEOUT_MS);
+  const requestTimeoutMs =
+    config.requestTimeoutMs ??
+    (Number.isFinite(envTimeoutMs) && envTimeoutMs > 0 ? envTimeoutMs : DEFAULT_REQUEST_TIMEOUT_MS);
   const fetchFn: ZoteroFetchFn = config.fetchFn ?? ((input, init) => globalThis.fetch(input, init));
 
   async function request(path: string, apiKey: string, init: RequestInit = {}): Promise<Response> {
