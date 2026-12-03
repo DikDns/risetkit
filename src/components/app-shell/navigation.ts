@@ -9,8 +9,8 @@ export type AppRoute = {
 
 export const APP_ROUTES: readonly AppRoute[] = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard, available: true },
-  { name: "Library", href: "/library", icon: Book, available: false },
-  { name: "Settings", href: "/settings", icon: Settings, available: false },
+  { name: "Library", href: "/library", icon: Book, available: true },
+  { name: "Settings", href: "/settings", icon: Settings, available: true },
 ];
 
 export const ICON_BUTTON_CLASS =
