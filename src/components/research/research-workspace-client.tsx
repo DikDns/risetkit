@@ -1,0 +1,181 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useAppShell } from "@/components/app-shell/shell-context";
+import { AdvisingTab } from "@/components/research/advising-tab";
+import { ArtifactsPanel } from "@/components/research/artifacts-panel";
+import { MetadataPanel } from "@/components/research/metadata-panel";
+import { OverviewRightRail } from "@/components/research/overview-right-rail";
+import { PapersTabSlot } from "@/components/research/papers-tab-slot";
+import { ResearchHeader } from "@/components/research/research-header";
+import type {
+  AdvisingActionCounts,
+  AdvisingActionItem,
+  AdvisingNoteItem,
+  PaperSummary,
+  ResearchDetail,
+} from "@/components/research/types";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+type WorkspaceTab = "overview" | "papers" | "advising";
+
+export type ResearchWorkspaceClientProps = {
+  initialResearch: ResearchDetail;
+  initialPapers: readonly PaperSummary[];
+  initialNotes: readonly AdvisingNoteItem[];
+  initialActions: readonly AdvisingActionItem[];
+  initialActionCounts: AdvisingActionCounts;
+  zoteroConnected: boolean;
+};
+
+export function ResearchWorkspaceClient({
+  initialResearch,
+  initialPapers,
+  initialNotes,
+  initialActions,
+  initialActionCounts,
+  zoteroConnected,
+}: ResearchWorkspaceClientProps) {
+  const { setBreadcrumbs, setContextTarget, refreshResearches, copyAgentContext, copyingContext } =
+    useAppShell();
+
+  const [research, setResearch] = useState<ResearchDetail>(initialResearch);
+  const [prevInitialResearch, setPrevInitialResearch] = useState<ResearchDetail>(initialResearch);
+  if (prevInitialResearch !== initialResearch) {
+    setPrevInitialResearch(initialResearch);
+    setResearch(initialResearch);
+  }
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("overview");
+  const [metadataDirty, setMetadataDirty] = useState(false);
+  const [pendingTab, setPendingTab] = useState<WorkspaceTab | null>(null);
+
+  useEffect(() => {
+    setBreadcrumbs([
+      { label: "Researches", href: "/dashboard" },
+      { label: research.slug },
+    ]);
+    setContextTarget({ researchId: research.id, slug: research.slug });
+    return () => {
+      setBreadcrumbs(null);
+      setContextTarget(null);
+    };
+  }, [research.id, research.slug, setBreadcrumbs, setContextTarget]);
+
+  const handleTabRequest = useCallback(
+    (next: string) => {
+      const targetTab: WorkspaceTab =
+        next === "papers" || next === "advising" ? next : "overview";
+      if (targetTab === activeTab) return;
+      if (activeTab === "overview" && metadataDirty) {
+        setPendingTab(targetTab);
+        return;
+      }
+      setActiveTab(targetTab);
+    },
+    [activeTab, metadataDirty],
+  );
+
+  const handleOpenActionCountChange = useCallback((openTotal: number) => {
+    setResearch((prev) => ({ ...prev, openActionCount: openTotal }));
+  }, []);
+
+  return (
+    <div className="mx-auto max-w-[1200px] space-y-6">
+      <ResearchHeader
+        research={research}
+        onUpdated={setResearch}
+        onRefreshSidebar={refreshResearches}
+      />
+
+      <Tabs value={activeTab} onValueChange={handleTabRequest}>
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="papers">
+            <span>Papers</span>
+            <span className="font-mono text-[11px] text-text-muted tabular-nums">
+              ({research.paperCount})
+            </span>
+          </TabsTrigger>
+          <TabsTrigger value="advising">
+            <span>Advising</span>
+            <span className="font-mono text-[11px] text-text-muted tabular-nums">
+              ({research.openActionCount} open)
+            </span>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,62fr)_minmax(0,38fr)]">
+            <div className="min-w-0 space-y-6">
+              <ArtifactsPanel
+                researchId={research.id}
+                artifacts={research.artifacts}
+                onArtifactsChange={(nextArtifacts) =>
+                  setResearch((prev) => ({
+                    ...prev,
+                    artifacts: nextArtifacts,
+                    artifactCount: nextArtifacts.length,
+                  }))
+                }
+              />
+              <MetadataPanel
+                research={research}
+                onSaved={setResearch}
+                onRefreshSidebar={refreshResearches}
+                onDirtyChange={setMetadataDirty}
+              />
+            </div>
+
+            <OverviewRightRail
+              research={research}
+              zoteroConnected={zoteroConnected}
+              onUpdated={setResearch}
+              onCopyAgentContext={() =>
+                copyAgentContext({ researchId: research.id, slug: research.slug })
+              }
+              copyingContext={copyingContext}
+            />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="papers">
+          <PapersTabSlot
+            researchId={research.id}
+            researchSlug={research.slug}
+            defaultZoteroCollectionName={research.zoteroCollectionName}
+          />
+        </TabsContent>
+
+        <TabsContent value="advising">
+          <AdvisingTab
+            researchId={research.id}
+            papers={initialPapers}
+            initialNotes={initialNotes}
+            initialActions={initialActions}
+            initialCounts={initialActionCounts}
+            onOpenActionCountChange={handleOpenActionCountChange}
+          />
+        </TabsContent>
+      </Tabs>
+
+      <ConfirmModal
+        open={pendingTab !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingTab(null);
+        }}
+        title="Discard unsaved changes?"
+        description="You have unsaved edits to this research project's metadata or abstract. Switching tabs will discard those unsaved changes."
+        confirmLabel="Discard changes"
+        variant="danger"
+        onConfirm={() => {
+          if (pendingTab) {
+            setMetadataDirty(false);
+            setActiveTab(pendingTab);
+            setPendingTab(null);
+          }
+        }}
+      />
+    </div>
+  );
+}

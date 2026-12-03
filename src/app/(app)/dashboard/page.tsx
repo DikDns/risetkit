@@ -1,21 +1,58 @@
+import { headers } from "next/headers";
+import { DashboardClient, type StatusFilter } from "@/components/dashboard/dashboard-client";
+import { appRouter } from "@/server/api/root";
 import { requireWebSession } from "@/server/auth";
+import { db } from "@/server/db";
 
-export default async function DashboardPage() {
+function resolveStatusParam(raw: string | string[] | undefined): StatusFilter {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (
+    value === "active" ||
+    value === "deferred" ||
+    value === "completed" ||
+    value === "archived" ||
+    value === "all"
+  ) {
+    return value;
+  }
+  return "active";
+}
+
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   // Next.js can render the page in parallel with its layout.
-  await requireWebSession();
+  const session = await requireWebSession();
+  const [resolvedParams, requestHeaders] = await Promise.all([searchParams, headers()]);
+  const initialStatusFilter = resolveStatusParam(resolvedParams.status);
+
+  const caller = appRouter.createCaller({
+    db,
+    headers: requestHeaders,
+    responseHeaders: new Headers(),
+    auth: { type: "web_session", ...session },
+    sessionToken: null,
+  });
+
+  const [listResult, overview] = await Promise.all([
+    caller.research.list({ status: "all" }),
+    caller.security.getOverview(),
+  ]);
 
   return (
-    <div className="flex flex-1 flex-col gap-5 p-4 md:px-7 md:py-6">
-      <header>
-        <h1 className="text-[22px]/[1.18] font-bold tracking-[-0.03em]">Dashboard</h1>
-        <p className="mt-1 text-text-muted">Welcome to your research workspace.</p>
-      </header>
-      <section className="grid min-h-72 flex-1 place-items-center rounded-md border border-border-hairline bg-bg-surface p-5">
-        <div className="max-w-sm text-center">
-          <p className="eyebrow text-accent-primary">Private workspace ready</p>
-          <h2 className="mt-3 text-[15px]/[1.25] font-semibold tracking-[-0.02em]">No research projects yet</h2>
-        </div>
-      </section>
-    </div>
+    <DashboardClient
+      initialResearches={listResult.items}
+      initialStatusCounts={listResult.statusCounts}
+      initialOverview={{
+        onboardingDismissed: overview.onboardingDismissed,
+        researchCount: overview.researchCount,
+        zoteroConnected: overview.zoteroConnected,
+        activeTokenCount: overview.activeTokenCount,
+        anyTokenUsed: overview.anyTokenUsed,
+      }}
+      initialStatusFilter={initialStatusFilter}
+    />
   );
 }
