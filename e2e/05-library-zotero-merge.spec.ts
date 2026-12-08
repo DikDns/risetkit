@@ -12,7 +12,7 @@ test("E2E-5: Zotero sync (429/timeout/304 auto-link), HTTP 412 compare/reconcile
   await page.goto("/settings#zotero");
   await page.getByLabel(/Paste Zotero Private API Key/).fill(VALID_ZOTERO_KEY);
   await page.getByRole("button", { name: "Connect & Auto-Detect" }).click();
-  await expect(page.getByText("e2e_scholar")).toBeVisible();
+  await expect(page.getByText("e2e_scholar", { exact: true })).toBeVisible();
   await expect(page.getByText("554433")).toBeVisible();
 
   // Navigate to the survey paper created in E2E-3
