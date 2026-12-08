@@ -1,74 +1,103 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-bg-canvas: var(--bg-canvas);
-  --color-bg-surface: var(--bg-surface);
-  --color-border-hairline: var(--border-hairline);
+  --color-bg-frame: var(--bg-frame);
+  --color-bg-frame-hover: var(--bg-frame-hover);
+  --color-bg-workplane: var(--bg-workplane);
+  --color-bg-workplane-subtle: var(--bg-workplane-subtle);
+  --color-border-rule: var(--border-rule);
+  --color-border-rule-strong: var(--border-rule-strong);
+
+  /* Mapped compatibility tokens for all shared dialogs/controls */
+  --color-bg-canvas: var(--bg-frame);
+  --color-bg-surface: var(--bg-workplane);
+  --color-border-hairline: var(--border-rule);
   --color-text-primary: var(--text-primary);
   --color-text-muted: var(--text-muted);
   --color-accent-primary: var(--accent-primary);
+  --color-accent-hover: var(--accent-hover);
   --color-accent-on-primary: var(--accent-on-primary);
   --color-accent-wash: var(--accent-wash);
+  --color-accent-border: var(--accent-border);
   --color-status-done-text: var(--status-done-text);
   --color-status-done-fill: var(--status-done-fill);
+  --color-status-done-border: var(--status-done-border);
   --color-status-pending-text: var(--status-pending-text);
   --color-status-pending-fill: var(--status-pending-fill);
+  --color-status-pending-border: var(--status-pending-border);
   --color-status-neutral-text: var(--status-neutral-text);
   --color-status-neutral-fill: var(--status-neutral-fill);
   --color-status-danger-text: var(--status-danger-text);
   --color-status-danger-fill: var(--status-danger-fill);
   --color-status-danger-border: var(--status-danger-border);
-  --font-sans: var(--font-jakarta);
-  --font-mono: var(--font-geist-mono);
-  --default-transition-duration: 150ms;
+
+  --font-sans: var(--font-plex-sans);
+  --font-mono: var(--font-plex-mono);
+  --default-transition-duration: 120ms;
   --default-transition-timing-function: ease;
 }
 
+/* Night Lab (Dark) */
 :root {
   color-scheme: dark;
-  --bg-canvas: #0E0E10;
-  --bg-surface: #161619;
-  --border-hairline: #26262B;
-  --text-primary: #F4F4F5;
-  --text-muted: #A1A1AA;
-  --accent-primary: #60A5FA;
-  --accent-on-primary: #0E0E10;
-  --accent-wash: #152236;
-  --status-done-text: #A9C7B5;
-  --status-done-fill: #182822;
-  --status-pending-text: #E2C190;
-  --status-pending-fill: #2B2419;
-  --status-neutral-text: #A1A1AA;
-  --status-neutral-fill: #0E0E10;
-  --status-danger-text: #F87171;
-  --status-danger-fill: #2A1618;
-  --status-danger-border: #5C2428;
+  --bg-frame: #151718;
+  --bg-frame-hover: #212528;
+  --bg-workplane: #1C1F21;
+  --bg-workplane-subtle: #222629;
+  --border-rule: #2B3033;
+  --border-rule-strong: #3C4348;
+  --text-primary: #EEF0F2;
+  --text-muted: #8F98A0;
+  --accent-primary: #35B8A0;
+  --accent-hover: #49CEB6;
+  --accent-on-primary: #0D1614;
+  --accent-wash: #162E2A;
+  --accent-border: #23554C;
+  --status-done-text: #35B8A0;
+  --status-done-fill: #162E2A;
+  --status-done-border: #23554C;
+  --status-pending-text: #E5A94C;
+  --status-pending-fill: #2B2316;
+  --status-pending-border: #594420;
+  --status-neutral-text: #8F98A0;
+  --status-neutral-fill: #222629;
+  --status-danger-text: #F07178;
+  --status-danger-fill: #2D181A;
+  --status-danger-border: #632B30;
 }
 
+/* Daylight Instrument (Light) */
 .light {
   color-scheme: light;
-  --bg-canvas: #FAF9F6;
-  --bg-surface: #FFFFFF;
-  --border-hairline: #E4E4E0;
-  --text-primary: #18181B;
-  --text-muted: #56565F;
-  --accent-primary: #2563EB;
+  --bg-frame: #EEEDEA;
+  --bg-frame-hover: #E4E3DE;
+  --bg-workplane: #FDFDFC;
+  --bg-workplane-subtle: #F6F6F3;
+  --border-rule: #D7D6D1;
+  --border-rule-strong: #BDBCB5;
+  --text-primary: #151718;
+  --text-muted: #5B6066;
+  --accent-primary: #0B5D51;
+  --accent-hover: #084B41;
   --accent-on-primary: #FFFFFF;
-  --accent-wash: #EDF3FF;
-  --status-done-text: #335943;
-  --status-done-fill: #E9F1EB;
-  --status-pending-text: #755021;
-  --status-pending-fill: #F5EDDE;
-  --status-neutral-text: #56565F;
-  --status-neutral-fill: #FAF9F6;
-  --status-danger-text: #B91C1C;
-  --status-danger-fill: #FEF2F2;
-  --status-danger-border: #FECACA;
+  --accent-wash: #E6F2EF;
+  --accent-border: #A8D4CB;
+  --status-done-text: #0B5D51;
+  --status-done-fill: #E6F2EF;
+  --status-done-border: #A8D4CB;
+  --status-pending-text: #9A5500;
+  --status-pending-fill: #FBF1E1;
+  --status-pending-border: #E8C794;
+  --status-neutral-text: #5B6066;
+  --status-neutral-fill: #F6F6F3;
+  --status-danger-text: #B42318;
+  --status-danger-fill: #FCECEB;
+  --status-danger-border: #F1B9B4;
 }
 
 @layer base {
   body {
-    @apply bg-bg-canvas font-sans text-[13px]/[1.45] text-text-primary;
+    @apply bg-bg-workplane font-sans text-[13.5px]/[1.5] text-text-primary antialiased;
   }
 
   button:enabled {
@@ -85,21 +114,19 @@
   font-variant-numeric: tabular-nums;
 }
 
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clean sentence-case section label (replaces legacy all-caps mono eyebrow) */
 @utility eyebrow {
-  @apply font-mono text-[10px]/[1.2] font-medium tracking-[0.10em] uppercase;
-}
-
-.brand-light,
-.light .brand-dark {
-  display: none;
-}
-
-.light .brand-light {
-  display: block;
+  @apply font-sans text-[12px]/[1.35] font-medium text-text-muted;
 }
 
 @keyframes sheet-in {
-  from { transform: translateX(-100%); }
+  from {
+    transform: translateX(-100%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

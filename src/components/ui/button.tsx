@@ -4,23 +4,23 @@ import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/components/ui/cn";
 
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center whitespace-nowrap font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex shrink-0 items-center justify-center whitespace-nowrap font-medium transition-colors duration-120 disabled:pointer-events-none disabled:opacity-45",
   {
     variants: {
       variant: {
         primary:
-          "border border-transparent bg-accent-primary text-accent-on-primary enabled:hover:opacity-90",
+          "border border-accent-primary bg-accent-primary text-accent-on-primary enabled:hover:border-accent-hover enabled:hover:bg-accent-hover",
         secondary:
-          "border border-border-hairline bg-bg-surface text-text-primary enabled:hover:bg-accent-wash",
+          "border border-border-rule-strong bg-bg-workplane text-text-primary enabled:hover:bg-bg-workplane-subtle",
         ghost:
-          "border border-transparent bg-transparent text-text-muted enabled:hover:bg-accent-wash enabled:hover:text-text-primary",
+          "border border-transparent bg-transparent text-text-muted enabled:hover:bg-bg-frame-hover enabled:hover:text-text-primary",
         danger:
           "border border-status-danger-border bg-status-danger-fill text-status-danger-text enabled:hover:opacity-90",
       },
       size: {
-        sm: "h-7 gap-1.5 rounded px-2.5 text-[12px]/[1.2]",
-        md: "h-8 gap-1.5 rounded-md px-3 text-[13px]/[1.2]",
-        icon: "size-8 rounded",
+        sm: "h-[28px] gap-1.5 rounded px-2.5 text-[12px]/[1.2]",
+        md: "h-[32px] gap-1.5 rounded px-3 text-[12.5px]/[1.2]",
+        icon: "size-[30px] rounded",
       },
     },
     defaultVariants: {

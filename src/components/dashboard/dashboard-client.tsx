@@ -10,14 +10,14 @@ import {
   PrimaryFocusCard,
   type DashboardResearchItem,
 } from "@/components/dashboard/primary-focus-card";
-import { ResearchCard } from "@/components/dashboard/research-card";
+import { ResearchCard, ResearchLedgerRow } from "@/components/dashboard/research-card";
 import { SetupChecklist } from "@/components/dashboard/setup-checklist";
 import { extractErrorMessage, type ResearchStatus } from "@/components/research/format-helpers";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
-import { SkeletonCard } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/trpc/client";
 
@@ -230,14 +230,14 @@ export function DashboardClient({
   const hasFiltersActive = searchQuery.trim().length > 0 || statusFilter !== "all";
 
   return (
-    <div className="flex flex-1 flex-col gap-5 p-4 md:px-7 md:py-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-1 flex-col bg-bg-workplane">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border-rule px-4 py-4 sm:px-6">
         <div>
-          <h1 className="text-[22px]/[1.18] font-bold tracking-[-0.03em] text-text-primary">
+          <h1 className="text-[22px]/[1.2] font-semibold tracking-[-0.02em] text-text-primary">
             Dashboard
           </h1>
-          <p className="mt-1 text-[13px] text-text-muted">
-            Manage active studies, pinned focus, and workspace links.
+          <p className="mt-0.5 text-[13px] text-text-muted">
+            Active studies, linked papers, and workspace status.
           </p>
         </div>
         <Button
@@ -249,17 +249,6 @@ export function DashboardClient({
           <span>New Research</span>
         </Button>
       </header>
-
-      {!overview.onboardingDismissed && (
-        <SetupChecklist
-          researchCount={overview.researchCount}
-          zoteroConnected={overview.zoteroConnected}
-          activeTokenCount={overview.activeTokenCount}
-          anyTokenUsed={overview.anyTokenUsed}
-          onDismissed={() => setOverview((prev) => ({ ...prev, onboardingDismissed: true }))}
-          onCreateResearch={() => openCreateResearchModal({ defaultPrimaryFocus: !hasAnyResearches })}
-        />
-      )}
 
       {primaryFocus ? (
         <PrimaryFocusCard
@@ -278,14 +267,27 @@ export function DashboardClient({
         />
       ) : null}
 
-      <section aria-label="Research directory" className="flex flex-1 flex-col gap-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {!overview.onboardingDismissed && (
+        <SetupChecklist
+          researchCount={overview.researchCount}
+          zoteroConnected={overview.zoteroConnected}
+          activeTokenCount={overview.activeTokenCount}
+          anyTokenUsed={overview.anyTokenUsed}
+          onDismissed={() => setOverview((prev) => ({ ...prev, onboardingDismissed: true }))}
+          onCreateResearch={() =>
+            openCreateResearchModal({ defaultPrimaryFocus: !hasAnyResearches })
+          }
+        />
+      )}
+
+      <section aria-label="Research directory" className="flex flex-1 flex-col">
+        <div className="flex flex-col gap-3 border-b border-border-rule bg-bg-workplane px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <Tabs value={statusFilter} onValueChange={handleStatusChange}>
-            <TabsList variant="underline">
+            <TabsList variant="segmented">
               {STATUS_TABS.map((tab) => (
                 <TabsTrigger key={tab.value} value={tab.value}>
                   <span>{tab.label}</span>
-                  <span className="font-mono text-[11px] text-text-muted">
+                  <span className="text-[11.5px] tabular-nums text-text-muted">
                     {statusCounts[tab.value]}
                   </span>
                 </TabsTrigger>
@@ -304,7 +306,7 @@ export function DashboardClient({
               type="search"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Search by title or keyword…"
+              placeholder="Search by title or keyword"
               aria-label="Search researches by title or keyword"
               className="pr-8 pl-8"
             />
@@ -322,67 +324,98 @@ export function DashboardClient({
         </div>
 
         {reloading && researches.length === 0 ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            <SkeletonCard />
-            <SkeletonCard />
-            <SkeletonCard />
+          <div className="space-y-3 p-6">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
           </div>
         ) : !hasAnyResearches ? (
-          <EmptyState
-            icon={<FolderKanban size={18} strokeWidth={1.75} aria-hidden="true" />}
-            eyebrow="Private workspace ready"
-            title="No research projects yet"
-            description="Create your first research project to organize files, manuscripts, SOTA tables, and advising notes."
-            action={
-              <Button
-                variant="primary"
-                size="md"
-                onClick={() => openCreateResearchModal({ defaultPrimaryFocus: true })}
-              >
-                <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>New Research</span>
-              </Button>
-            }
-            className="min-h-64 flex-1"
-          />
-        ) : filteredResearches.length === 0 ? (
-          <EmptyState
-            icon={<Search size={18} strokeWidth={1.75} aria-hidden="true" />}
-            title="No matching research projects"
-            description={
-              searchQuery.trim()
-                ? `No projects match "${searchQuery.trim()}" in the current status filter.`
-                : `No projects have "${statusFilter}" status right now.`
-            }
-            action={
-              hasFiltersActive ? (
+          <div className="p-4 sm:p-6">
+            <EmptyState
+              icon={<FolderKanban size={18} strokeWidth={1.75} aria-hidden="true" />}
+              eyebrow="Private workspace ready"
+              title="No research projects yet"
+              description="Create your first research project to organize files, manuscripts, SOTA tables, and advising notes."
+              action={
                 <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    setSearchQuery("");
-                    handleStatusChange("all");
-                  }}
+                  variant="primary"
+                  size="md"
+                  onClick={() => openCreateResearchModal({ defaultPrimaryFocus: true })}
                 >
-                  Clear filters
+                  <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <span>New Research</span>
                 </Button>
-              ) : undefined
-            }
-            className="min-h-56"
-          />
-        ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {filteredResearches.map((item) => (
-              <ResearchCard
-                key={item.id}
-                research={item}
-                busy={busyId === item.id}
-                onTogglePrimaryFocus={handleTogglePrimaryFocus}
-                onCopyAgentContext={(researchId) => copyAgentContext({ researchId })}
-                onRequestDelete={setDeleteTarget}
-              />
-            ))}
+              }
+            />
           </div>
+        ) : filteredResearches.length === 0 ? (
+          <div className="p-4 sm:p-6">
+            <EmptyState
+              icon={<Search size={18} strokeWidth={1.75} aria-hidden="true" />}
+              title="No matching research projects"
+              description={
+                searchQuery.trim()
+                  ? `No projects match "${searchQuery.trim()}" in the current status filter.`
+                  : `No projects have "${statusFilter}" status right now.`
+              }
+              action={
+                hasFiltersActive ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setSearchQuery("");
+                      handleStatusChange("all");
+                    }}
+                  >
+                    Clear filters
+                  </Button>
+                ) : undefined
+              }
+            />
+          </div>
+        ) : (
+          <>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full border-collapse text-left text-[13px]">
+                <thead>
+                  <tr className="border-b border-border-rule bg-bg-workplane-subtle text-[12px] font-medium text-text-muted">
+                    <th className="py-2.5 pr-3 pl-4 font-medium sm:pl-6">Research</th>
+                    <th className="px-3 py-2.5 font-medium">Status</th>
+                    <th className="px-3 py-2.5 font-medium">Papers</th>
+                    <th className="px-3 py-2.5 font-medium">Open actions</th>
+                    <th className="px-3 py-2.5 font-medium">Zotero collection</th>
+                    <th className="py-2.5 pr-4 pl-3 text-right font-medium sm:pr-6">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredResearches.map((item) => (
+                    <ResearchLedgerRow
+                      key={item.id}
+                      research={item}
+                      busy={busyId === item.id}
+                      onTogglePrimaryFocus={handleTogglePrimaryFocus}
+                      onCopyAgentContext={(researchId) => copyAgentContext({ researchId })}
+                      onRequestDelete={setDeleteTarget}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="md:hidden">
+              {filteredResearches.map((item) => (
+                <ResearchCard
+                  key={item.id}
+                  research={item}
+                  busy={busyId === item.id}
+                  onTogglePrimaryFocus={handleTogglePrimaryFocus}
+                  onCopyAgentContext={(researchId) => copyAgentContext({ researchId })}
+                  onRequestDelete={setDeleteTarget}
+                />
+              ))}
+            </div>
+          </>
         )}
       </section>
 

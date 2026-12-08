@@ -177,14 +177,14 @@ export function PaperWorkspaceClient({
   const paperStatusVariant = PAPER_STATUS_VARIANTS[paper.status as PaperStatus] ?? "neutral";
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[1280px] space-y-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div className="flex flex-1 flex-col bg-bg-workplane">
+      <header className="flex flex-col gap-3 border-b border-border-rule px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill variant="neutral">{paperTypeLabel}</StatusPill>
             <StatusPill variant={paperStatusVariant}>{paperStatusLabel}</StatusPill>
-            <span className="inline-flex items-center gap-1 rounded border border-border-hairline bg-bg-surface px-2 py-0.5 text-[11px] text-text-muted">
-              <BookMarked size={11} strokeWidth={1.75} aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-[3px] border border-border-rule bg-bg-workplane-subtle px-2 py-0.5 text-[12px] text-text-muted">
+              <BookMarked size={12} strokeWidth={1.75} aria-hidden="true" />
               <span>
                 {paper.zoteroCollectionSource === "override"
                   ? `Override: ${paper.effectiveZoteroCollectionName ?? paper.effectiveZoteroCollectionKey}`
@@ -195,7 +195,7 @@ export function PaperWorkspaceClient({
             </span>
           </div>
 
-          <h1 className="text-[22px]/[1.18] font-bold tracking-[-0.03em] text-text-primary">
+          <h1 className="text-[22px]/[1.25] font-semibold tracking-[-0.02em] text-text-primary">
             {paper.title}
           </h1>
         </div>
@@ -225,23 +225,24 @@ export function PaperWorkspaceClient({
       <Tabs
         value={activeTab}
         onValueChange={(next) => setActiveTab(next === "sota" ? "sota" : "references")}
+        className="flex flex-1 flex-col"
       >
-        <TabsList>
+        <TabsList className="px-4 sm:px-6">
           <TabsTrigger value="references">
             <span>References</span>
-            <span className="font-mono text-[11px] text-text-muted tabular-nums">
+            <span className="text-[12px] tabular-nums text-text-muted">
               ({references.length})
             </span>
           </TabsTrigger>
           <TabsTrigger value="sota">
             <span>SOTA Table</span>
-            <span className="font-mono text-[11px] text-text-muted tabular-nums">
+            <span className="text-[12px] tabular-nums text-text-muted">
               ({sotaRows.length})
             </span>
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="references">
+        <TabsContent value="references" className="flex-1">
           <ReferencesTab
             references={references}
             drawerPaperRefId={drawerPaperRefId}
@@ -254,7 +255,7 @@ export function PaperWorkspaceClient({
           />
         </TabsContent>
 
-        <TabsContent value="sota">
+        <TabsContent value="sota" className="flex-1">
           <SotaTableTab
             paper={paper}
             sotaRows={sotaRows}

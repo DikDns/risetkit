@@ -108,7 +108,7 @@ export function ApiTokensCard({ tokens, onRefresh }: ApiTokensCardProps) {
   return (
     <section
       id="api-tokens"
-      className="space-y-4 rounded-md border border-border-hairline bg-bg-surface p-5"
+      className="space-y-4 py-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">

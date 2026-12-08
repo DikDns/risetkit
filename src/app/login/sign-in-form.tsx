@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "@/trpc/client";
 
 const INPUT_CLASS =
-  "w-full rounded border border-border-hairline bg-bg-canvas px-3 text-text-primary placeholder:text-text-muted";
+  "w-full rounded border border-border-rule-strong bg-bg-workplane px-3 text-[13px] text-text-primary placeholder:text-text-muted transition-colors duration-120 focus-visible:border-accent-primary";
 
 function formatCountdown(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -80,27 +80,69 @@ export function SignInForm({ next }: { next: string }) {
   const passwordLabel = showPassword ? "Hide password" : "Show password";
 
   return (
-    <form className="mt-4 flex flex-col gap-4" onSubmit={signIn} aria-busy={pending}>
+    <form className="mt-5 flex flex-col gap-4" onSubmit={signIn} aria-busy={pending}>
       {error && (
-        <p id="sign-in-error" role="alert" className="rounded border border-status-danger-border bg-status-danger-fill px-3 py-2.5 text-xs/4 text-status-danger-text">
+        <p
+          id="sign-in-error"
+          role="alert"
+          className="rounded border border-status-danger-border bg-status-danger-fill px-3 py-2.5 text-[12.5px]/[1.4] text-status-danger-text"
+        >
           {error}
         </p>
       )}
-      <div className="grid gap-1">
-        <label htmlFor="email">Email</label>
-        <input id="email" name="email" autoComplete="username" type="email" required className={`${INPUT_CLASS} h-[38px]`} />
+      <div className="grid gap-1.5">
+        <label htmlFor="email" className="text-[12.5px] font-medium text-text-primary">
+          Email
+        </label>
+        <input
+          id="email"
+          name="email"
+          autoComplete="username"
+          type="email"
+          required
+          className={`${INPUT_CLASS} h-9`}
+        />
       </div>
-      <div className="grid gap-1">
-        <label htmlFor="password">Password</label>
+      <div className="grid gap-1.5">
+        <label htmlFor="password" className="text-[12.5px] font-medium text-text-primary">
+          Password
+        </label>
         <div className="relative">
-          <input id="password" name="password" autoComplete="current-password" type={showPassword ? "text" : "password"} required className={`${INPUT_CLASS} h-[34px] pr-10`} />
-          <button type="button" aria-label={passwordLabel} title={passwordLabel} className="absolute inset-y-1 right-1 grid w-8 place-items-center rounded text-text-muted transition-colors hover:text-text-primary" onClick={() => setShowPassword(!showPassword)}>
-            {showPassword ? <EyeOff aria-hidden="true" size={14} strokeWidth={1.75} /> : <Eye aria-hidden="true" size={14} strokeWidth={1.75} />}
+          <input
+            id="password"
+            name="password"
+            autoComplete="current-password"
+            type={showPassword ? "text" : "password"}
+            required
+            className={`${INPUT_CLASS} h-9 pr-10`}
+          />
+          <button
+            type="button"
+            aria-label={passwordLabel}
+            title={passwordLabel}
+            className="absolute inset-y-1 right-1 grid w-8 place-items-center rounded text-text-muted transition-colors hover:text-text-primary"
+            onClick={() => setShowPassword(!showPassword)}
+          >
+            {showPassword ? (
+              <EyeOff aria-hidden="true" size={14} strokeWidth={1.75} />
+            ) : (
+              <Eye aria-hidden="true" size={14} strokeWidth={1.75} />
+            )}
           </button>
         </div>
       </div>
-      <button type="submit" disabled={pending || remaining > 0} className="h-[33px] rounded bg-accent-primary px-3 text-center font-medium text-accent-on-primary transition-colors enabled:hover:bg-accent-primary/90 disabled:bg-border-hairline disabled:text-text-muted">
-        {remaining > 0 ? <span className="tabular-nums">Locked for {formatCountdown(remaining)}</span> : pending ? "Signing in…" : "Sign in"}
+      <button
+        type="submit"
+        disabled={pending || remaining > 0}
+        className="mt-1 h-9 rounded border border-accent-primary bg-accent-primary px-4 text-center text-[13px] font-medium text-accent-on-primary transition-colors enabled:hover:border-accent-hover enabled:hover:bg-accent-hover disabled:border-border-rule disabled:bg-bg-frame disabled:text-text-muted"
+      >
+        {remaining > 0 ? (
+          <span className="tabular-nums">Locked for {formatCountdown(remaining)}</span>
+        ) : pending ? (
+          "Signing in…"
+        ) : (
+          "Sign in"
+        )}
       </button>
     </form>
   );

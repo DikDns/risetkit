@@ -1,17 +1,43 @@
-import Image from "next/image";
-import smallDark from "@/components/brand/brand-16-dark.svg";
-import smallLight from "@/components/brand/brand-16-light.svg";
-import dark from "@/components/brand/brand-22-dark.svg";
-import light from "@/components/brand/brand-22-light.svg";
+export function BrandMark({ size = 20 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 20 20"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <rect
+        x="2"
+        y="3"
+        width="16"
+        height="14"
+        rx="2"
+        stroke="var(--text-primary)"
+        strokeWidth="1.6"
+      />
+      <path d="M2 7.5H18" stroke="var(--text-primary)" strokeWidth="1.4" />
+      <rect x="10.5" y="1.75" width="5.5" height="3.2" rx="1" fill="var(--accent-primary)" />
+      <path
+        d="M5.5 11.25H13.5M5.5 14H10.5"
+        stroke="var(--accent-primary)"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 export function Brand({ compact = false }: { compact?: boolean }) {
-  const size = compact ? 16 : 22;
-
   return (
     <span className="inline-flex items-center gap-2.5">
-      <Image alt="" className="brand-dark" src={compact ? smallDark : dark} width={size} height={size} unoptimized />
-      <Image alt="" className="brand-light" src={compact ? smallLight : light} width={size} height={size} unoptimized />
-      {!compact && <span className="text-[20px]/none font-bold tracking-[-0.04em]">risetkit</span>}
+      <BrandMark size={compact ? 20 : 22} />
+      {!compact && (
+        <span className="text-[16px]/[1] font-semibold tracking-[-0.02em] text-text-primary">
+          RisetKit
+        </span>
+      )}
     </span>
   );
 }

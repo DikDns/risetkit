@@ -85,7 +85,7 @@ export function AgentSetupSection({ activeTokenCount }: AgentSetupSectionProps) 
   return (
     <section
       id="agent-bridge"
-      className="space-y-4 rounded-md border border-border-hairline bg-bg-surface p-5"
+      className="space-y-4 py-5"
     >
       <div className="space-y-1">
         <div className="flex items-center gap-2">

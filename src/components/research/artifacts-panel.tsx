@@ -181,15 +181,15 @@ export function ArtifactsPanel({
   return (
     <section
       aria-labelledby="files-artifacts-heading"
-      className="rounded-md border border-border-hairline bg-bg-surface p-4"
+      className="px-4 py-5 sm:px-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2
           id="files-artifacts-heading"
-          className="text-[15px]/[1.25] font-semibold tracking-[-0.02em] text-text-primary"
+          className="text-[15px]/[1.3] font-semibold tracking-[-0.01em] text-text-primary"
         >
           Files &amp; Artifacts{" "}
-          <span className="font-mono text-[12px] font-normal text-text-muted">
+          <span className="text-[12.5px] font-normal tabular-nums text-text-muted">
             ({artifacts.length})
           </span>
         </h2>
@@ -202,17 +202,17 @@ export function ArtifactsPanel({
       <div
         role="group"
         aria-label="Filter artifacts by type"
-        className="mt-3 flex flex-wrap items-center gap-1.5"
+        className="mt-3 flex flex-wrap items-center gap-1"
       >
         <button
           type="button"
           aria-pressed={filterType === "all"}
           onClick={() => setFilterType("all")}
           className={cn(
-            "rounded-[12px] border px-2.5 py-0.5 text-[11px] font-medium transition-colors duration-150",
+            "rounded-[3px] border px-2 py-0.5 text-[12px] font-medium transition-colors duration-120",
             filterType === "all"
-              ? "border-accent-primary bg-accent-wash text-accent-primary"
-              : "border-border-hairline bg-bg-canvas text-text-muted hover:text-text-primary",
+              ? "border-accent-border bg-accent-wash text-accent-primary"
+              : "border-transparent bg-transparent text-text-muted hover:bg-bg-frame hover:text-text-primary",
           )}
         >
           All
@@ -226,10 +226,10 @@ export function ArtifactsPanel({
               aria-pressed={active}
               onClick={() => setFilterType(artifactType)}
               className={cn(
-                "rounded-[12px] border px-2.5 py-0.5 text-[11px] font-medium transition-colors duration-150",
+                "rounded-[3px] border px-2 py-0.5 text-[12px] font-medium transition-colors duration-120",
                 active
-                  ? "border-accent-primary bg-accent-wash text-accent-primary"
-                  : "border-border-hairline bg-bg-canvas text-text-muted hover:text-text-primary",
+                  ? "border-accent-border bg-accent-wash text-accent-primary"
+                  : "border-transparent bg-transparent text-text-muted hover:bg-bg-frame hover:text-text-primary",
               )}
             >
               {ARTIFACT_TYPE_LABELS[artifactType]}
@@ -239,20 +239,20 @@ export function ArtifactsPanel({
       </div>
 
       {visibleArtifacts.length === 0 ? (
-        <div className="mt-4 rounded-md border border-dashed border-border-hairline bg-bg-canvas px-4 py-6 text-center">
+        <div className="mt-4 rounded border border-dashed border-border-rule bg-bg-workplane-subtle px-4 py-5 text-left">
           <p className="text-[13px] font-medium text-text-primary">
             {artifacts.length === 0
               ? "No files or artifacts linked yet"
               : `No ${ARTIFACT_TYPE_LABELS[filterType as ArtifactType]} artifacts`}
           </p>
-          <p className="mt-1 text-[12px] text-text-muted">
+          <p className="mt-1 max-w-[60ch] text-[12.5px] text-text-muted">
             {artifacts.length === 0
               ? "Link diagrams, cloud docs, slide decks, PDF folders, or code repositories so both you and your agent know what matters."
               : "Try switching back to All or add a new artifact."}
           </p>
         </div>
       ) : (
-        <ul className="mt-3 divide-y divide-border-hairline rounded-md border border-border-hairline bg-bg-canvas">
+        <ul className="mt-3 divide-y divide-border-rule rounded border border-border-rule bg-bg-workplane">
           {visibleArtifacts.map((artifact) => {
             const safeUrl = toSafeExternalUrl(artifact.urlOrPath);
             return (

@@ -20,7 +20,11 @@ export function ThemeProvider({ initialTheme, children }: { initialTheme: Theme;
     setTheme(value);
   }
 
-  return <ThemeContext.Provider value={{ theme, setTheme: applyTheme }}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={{ theme, setTheme: applyTheme }}>
+      {children}
+    </ThemeContext.Provider>
+  );
 }
 
 export function ThemeToggle() {
@@ -29,14 +33,18 @@ export function ThemeToggle() {
   const { theme, setTheme } = context;
 
   return (
-    <div role="group" aria-label="Color theme" className="inline-flex shrink-0 gap-0.5 rounded-md border border-border-hairline bg-bg-canvas p-1">
+    <div
+      role="group"
+      aria-label="Color theme"
+      className="inline-flex shrink-0 gap-0.5 rounded border border-border-rule bg-bg-frame p-0.5"
+    >
       {(["dark", "light"] as const).map((value) => (
         <button
           key={value}
           type="button"
           aria-pressed={theme === value}
           onClick={() => setTheme(value)}
-          className="rounded px-2.5 py-1 text-xs text-text-muted capitalize transition-colors hover:text-text-primary aria-pressed:bg-accent-primary aria-pressed:text-accent-on-primary"
+          className="rounded-[3px] border border-transparent px-2.5 py-1 text-[12px]/[1.2] font-medium text-text-muted capitalize transition-colors hover:text-text-primary aria-pressed:border-border-rule aria-pressed:bg-bg-workplane aria-pressed:text-text-primary"
         >
           {value}
         </button>

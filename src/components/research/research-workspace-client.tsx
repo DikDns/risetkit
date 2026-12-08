@@ -81,33 +81,37 @@ export function ResearchWorkspaceClient({
   }, []);
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[1200px] space-y-6">
+    <div className="flex flex-1 flex-col bg-bg-workplane">
       <ResearchHeader
         research={research}
         onUpdated={setResearch}
         onRefreshSidebar={refreshResearches}
       />
 
-      <Tabs value={activeTab} onValueChange={handleTabRequest}>
-        <TabsList>
+      <Tabs
+        value={activeTab}
+        onValueChange={handleTabRequest}
+        className="flex flex-1 flex-col"
+      >
+        <TabsList className="px-4 sm:px-6">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="papers">
             <span>Papers</span>
-            <span className="font-mono text-[11px] text-text-muted tabular-nums">
+            <span className="text-[12px] tabular-nums text-text-muted">
               ({research.paperCount})
             </span>
           </TabsTrigger>
           <TabsTrigger value="advising">
             <span>Advising</span>
-            <span className="font-mono text-[11px] text-text-muted tabular-nums">
+            <span className="text-[12px] tabular-nums text-text-muted">
               ({research.openActionCount} open)
             </span>
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,62fr)_minmax(0,38fr)]">
-            <div className="min-w-0 space-y-6">
+        <TabsContent value="overview" className="flex-1">
+          <div className="grid min-h-full grid-cols-1 lg:grid-cols-[minmax(0,68fr)_minmax(280px,32fr)]">
+            <div className="min-w-0 divide-y divide-border-rule border-b border-border-rule lg:border-r lg:border-b-0">
               <ArtifactsPanel
                 researchId={research.id}
                 artifacts={research.artifacts}
@@ -139,7 +143,7 @@ export function ResearchWorkspaceClient({
           </div>
         </TabsContent>
 
-        <TabsContent value="papers">
+        <TabsContent value="papers" className="flex-1">
           <PapersTabSlot
             researchId={research.id}
             researchSlug={research.slug}
@@ -147,7 +151,7 @@ export function ResearchWorkspaceClient({
           />
         </TabsContent>
 
-        <TabsContent value="advising">
+        <TabsContent value="advising" className="flex-1">
           <AdvisingTab
             researchId={research.id}
             papers={initialPapers}

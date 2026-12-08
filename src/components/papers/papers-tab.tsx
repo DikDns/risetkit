@@ -131,8 +131,8 @@ export function PapersTab({
   const hasFilters = typeFilter !== "all" || statusFilter !== "all";
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section className="flex flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-rule px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <select
             aria-label="Filter papers by type"
@@ -195,9 +195,9 @@ export function PapersTab({
       )}
 
       {loading ? (
-        <div className="divide-y divide-border-hairline rounded-md border border-border-hairline bg-bg-surface">
+        <div className="divide-y divide-border-rule border-b border-border-rule">
           {[0, 1, 2].map((index) => (
-            <div key={index} className="flex items-center justify-between gap-4 px-4 py-3.5">
+            <div key={index} className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
               <div className="space-y-2">
                 <Skeleton className="h-4 w-64" />
                 <Skeleton className="h-3 w-40" />
@@ -207,7 +207,8 @@ export function PapersTab({
           ))}
         </div>
       ) : papers.length === 0 ? (
-        hasFilters ? (
+        <div className="p-4 sm:p-6">
+        {hasFilters ? (
           <EmptyState
             icon={<FileText size={16} strokeWidth={1.75} />}
             title="No matching papers"
@@ -238,9 +239,10 @@ export function PapersTab({
               </Button>
             }
           />
-        )
+        )}
+        </div>
       ) : (
-        <div className="divide-y divide-border-hairline rounded-md border border-border-hairline bg-bg-surface">
+        <div className="divide-y divide-border-rule border-b border-border-rule bg-bg-workplane">
           {papers.map((item) => {
             const safeDocUrl = toSafeExternalUrl(item.docUrl);
             const paperHref = `/research/${encodeURIComponent(researchSlug)}/papers/${encodeURIComponent(item.id)}`;
@@ -253,13 +255,13 @@ export function PapersTab({
             return (
               <div
                 key={item.id}
-                className="flex flex-col gap-3 px-4 py-3.5 transition-colors duration-150 hover:bg-bg-canvas/40 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-bg-workplane-subtle sm:flex-row sm:items-center sm:justify-between sm:px-6"
               >
                 <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
                       href={paperHref}
-                      className="truncate text-[14px]/[1.3] font-semibold tracking-[-0.015em] text-text-primary transition-colors duration-150 hover:text-accent-primary"
+                      className="truncate text-[14px]/[1.35] font-semibold tracking-[-0.01em] text-text-primary transition-colors hover:text-accent-primary"
                     >
                       {item.title}
                     </Link>
@@ -269,9 +271,9 @@ export function PapersTab({
                     </StatusPill>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]/[1.4] text-text-muted">
-                    <span className="font-mono text-[11px] tabular-nums">
-                      {item.refCount} {item.refCount === 1 ? "ref" : "refs"} · {item.sotaCount} in SOTA
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]/[1.4] text-text-muted">
+                    <span className="tabular-nums">
+                      {item.refCount} {item.refCount === 1 ? "ref" : "refs"}, {item.sotaCount} in SOTA
                     </span>
 
                     {collectionLabel && (

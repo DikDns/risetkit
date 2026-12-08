@@ -21,23 +21,28 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-md border border-border-hairline bg-bg-surface px-5 py-8 text-center",
+        "flex flex-col items-start justify-center rounded border border-border-rule bg-bg-workplane-subtle px-6 py-7 text-left",
         className,
       )}
     >
       {icon && (
-        <div className="mb-3 flex size-9 items-center justify-center rounded-md border border-border-hairline bg-bg-canvas text-text-muted">
+        <div className="mb-3 flex size-8 items-center justify-center rounded border border-border-rule bg-bg-workplane text-text-muted">
           {icon}
         </div>
       )}
-      {eyebrow && <p className="eyebrow text-accent-primary">{eyebrow}</p>}
-      <h3 className={cn("text-[15px]/[1.25] font-semibold tracking-[-0.02em] text-text-primary", eyebrow && "mt-2")}>
+      {eyebrow && <p className="text-[12px]/[1.35] font-medium text-accent-primary">{eyebrow}</p>}
+      <h3
+        className={cn(
+          "text-[15px]/[1.3] font-semibold tracking-[-0.01em] text-text-primary",
+          eyebrow && "mt-1",
+        )}
+      >
         {title}
       </h3>
       {description && (
-        <p className="mt-1.5 max-w-sm text-[12px]/[1.45] text-text-muted">{description}</p>
+        <p className="mt-1.5 max-w-[60ch] text-[13px]/[1.5] text-text-muted">{description}</p>
       )}
-      {action && <div className="mt-4 flex flex-wrap items-center justify-center gap-2">{action}</div>}
+      {action && <div className="mt-4 flex flex-wrap items-center gap-2">{action}</div>}
     </div>
   );
 }

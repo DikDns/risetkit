@@ -116,7 +116,7 @@ test("E2E-6b: one-time rsk_ modal purge, Bearer FORBIDDEN, CLI flips Step 3 to D
 
   // Dashboard Step 3 is In progress
   await page.goto("/dashboard");
-  await expect(page.getByText(/Token created · Run risetkit context locally to verify/)).toBeVisible();
+  await expect(page.getByText(/Token created.*Run risetkit context locally to verify/)).toBeVisible();
 
   // Direct Bearer token on web-only mutation returns 403 FORBIDDEN
   const forbiddenRes = await page.request.post("/api/trpc/security.createToken", {

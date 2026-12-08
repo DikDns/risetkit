@@ -86,14 +86,14 @@ export function SotaTableTab({
   }
 
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="font-mono text-[12px] font-medium text-text-primary tabular-nums">
+    <section className="flex flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-rule px-4 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="text-[12.5px] font-medium text-text-primary tabular-nums">
             {sotaRows.length} {sotaRows.length === 1 ? "study" : "studies"} in SOTA
           </span>
-          <span className="text-[12px] text-text-muted">
-            Click cell to quick-edit · Expand row for full drawer
+          <span className="text-[12.5px] text-text-muted">
+            Click any cell to edit inline, or open the row inspector for full-row editing.
           </span>
         </div>
 
@@ -104,43 +104,45 @@ export function SotaTableTab({
       </div>
 
       {sotaRows.length === 0 && (
-        <EmptyState
-          icon={<Table2 size={16} strokeWidth={1.75} />}
-          eyebrow="SOTA Table"
-          title="No studies included in the SOTA table yet"
-          description="Check In SOTA on references in the References tab to compare them side by side. You can still configure columns and draft your Proposed Research comparison row below."
-          action={
-            <Button variant="secondary" size="sm" onClick={onSwitchToReferences}>
-              Go to References
-            </Button>
-          }
-          className="py-6"
-        />
+        <div className="border-b border-border-rule p-4 sm:px-6">
+          <EmptyState
+            icon={<Table2 size={16} strokeWidth={1.75} />}
+            eyebrow="SOTA Table"
+            title="No studies included in the SOTA table yet"
+            description="Check In SOTA on references in the References tab to compare them side by side. You can still configure columns and draft your Proposed Research comparison row below."
+            action={
+              <Button variant="secondary" size="sm" onClick={onSwitchToReferences}>
+                Go to References
+              </Button>
+            }
+            className="py-5"
+          />
+        </div>
       )}
 
-      <div className="overflow-x-auto rounded-md border border-border-hairline bg-bg-surface">
+      <div className="overflow-x-auto border-b border-border-rule bg-bg-workplane">
         <table className="w-full min-w-[780px] border-collapse text-left">
           <thead>
-            <tr className="border-b border-border-hairline bg-bg-surface">
+            <tr className="border-b border-border-rule-strong bg-bg-frame">
               <th
                 scope="col"
-                className="sticky left-0 z-20 w-[260px] min-w-[240px] border-r border-border-hairline bg-bg-surface px-3 py-2.5 align-bottom"
+                className="sticky left-0 z-20 w-[260px] min-w-[240px] border-r border-border-rule-strong bg-bg-frame px-4 py-2.5 align-bottom sm:pl-6"
               >
-                <span className="eyebrow text-text-muted">Study</span>
+                <span className="text-[12px] font-medium text-text-muted">Study</span>
               </th>
               {visibleColumns.map((column) => (
                 <th
                   key={column.key}
                   scope="col"
-                  className="min-w-[200px] border-r border-border-hairline px-3 py-2.5 align-bottom last:border-r-0"
+                  className="min-w-[200px] border-r border-border-rule px-3 py-2.5 align-bottom last:border-r-0"
                 >
-                  <span className="eyebrow text-text-muted">{column.label}</span>
+                  <span className="text-[12px] font-medium text-text-muted">{column.label}</span>
                 </th>
               ))}
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-border-hairline">
+          <tbody className="divide-y divide-border-rule">
             {sotaRows.map((row, index) => {
               const isLocked = drawerPaperRefId === row.id;
               const citation = formatCitation(
@@ -155,17 +157,17 @@ export function SotaTableTab({
                   key={row.id}
                   data-drawer-locked={isLocked ? "true" : undefined}
                   className={cn(
-                    "transition-colors duration-150",
-                    isLocked ? "bg-accent-wash/60" : "hover:bg-bg-canvas/30",
+                    "transition-colors duration-120",
+                    isLocked ? "bg-accent-wash/70" : "hover:bg-bg-workplane-subtle/70",
                   )}
                 >
                   <th
                     scope="row"
                     className={cn(
-                      "sticky left-0 z-10 w-[260px] min-w-[240px] border-r border-border-hairline px-3 py-2.5 align-top font-normal",
+                      "sticky left-0 z-10 w-[260px] min-w-[240px] border-r border-border-rule-strong px-4 py-2.5 align-top font-normal sm:pl-6",
                       isLocked
                         ? "border-l-2 border-l-accent-primary bg-accent-wash"
-                        : "bg-bg-surface",
+                        : "bg-bg-workplane",
                     )}
                   >
                     <div className="flex items-start gap-2">
@@ -265,10 +267,10 @@ export function SotaTableTab({
               );
             })}
 
-            <tr className="border-t border-accent-primary/30 bg-accent-wash">
+            <tr className="border-t-2 border-accent-primary bg-bg-workplane-subtle">
               <th
                 scope="row"
-                className="sticky left-0 z-10 w-[260px] min-w-[240px] border-r border-border-hairline border-l-2 border-l-accent-primary bg-accent-wash px-3 py-2.5 align-top font-normal"
+                className="sticky left-0 z-10 w-[260px] min-w-[240px] border-r border-border-rule-strong border-l-2 border-l-accent-primary bg-bg-workplane-subtle px-4 py-2.5 align-top font-normal sm:pl-6"
               >
                 <SotaInlineCell
                   flushId={`proposed:${paper.id}:label`}
@@ -297,7 +299,7 @@ export function SotaTableTab({
               {visibleColumns.map((column) => (
                 <td
                   key={column.key}
-                  className="min-w-[200px] border-r border-border-hairline bg-accent-wash px-2 py-2 align-top last:border-r-0"
+                  className="min-w-[200px] border-r border-border-rule bg-bg-workplane-subtle px-2 py-2 align-top last:border-r-0"
                 >
                   <SotaInlineCell
                     flushId={`proposed:${paper.id}:${column.key}`}

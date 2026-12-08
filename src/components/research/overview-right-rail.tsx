@@ -185,9 +185,12 @@ export function OverviewRightRail({
   const openProviderLabel = formatOpenProviderLabel(research.sourceDocUrl);
 
   return (
-    <aside aria-label="Project references and context" className="space-y-4">
+    <aside
+      aria-label="Project references and context"
+      className="divide-y divide-border-rule bg-bg-workplane-subtle"
+    >
       {/* 1. Source Document */}
-      <section className="rounded-md border border-border-hairline bg-bg-surface p-4">
+      <section className="px-4 py-4 sm:px-5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <FileText size={14} strokeWidth={1.75} className="text-text-muted" aria-hidden="true" />
@@ -257,7 +260,7 @@ export function OverviewRightRail({
       </section>
 
       {/* 2. Local Machine Paths */}
-      <section className="rounded-md border border-border-hairline bg-bg-surface p-4">
+      <section className="px-4 py-4 sm:px-5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <FolderOpen size={14} strokeWidth={1.75} className="text-text-muted" aria-hidden="true" />
@@ -377,7 +380,7 @@ export function OverviewRightRail({
       </section>
 
       {/* 3. Zotero Default Collection */}
-      <section className="rounded-md border border-border-hairline bg-bg-surface p-4">
+      <section className="px-4 py-4 sm:px-5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <BookMarked size={14} strokeWidth={1.75} className="text-text-muted" aria-hidden="true" />
@@ -471,11 +474,11 @@ export function OverviewRightRail({
       </section>
 
       {/* 4. Agent Context */}
-      <section className="rounded-md border border-border-hairline bg-bg-surface p-4">
-        <p className="eyebrow text-accent-primary">&lt;1,500 token target</p>
-        <h2 className="mt-1.5 text-[14px]/[1.3] font-semibold tracking-[-0.015em] text-text-primary">
+      <section className="px-4 py-4 sm:px-5">
+        <h2 className="text-[14px]/[1.3] font-semibold tracking-[-0.01em] text-text-primary">
           Agent Context
         </h2>
+        <p className="mt-0.5 text-[12px] text-accent-primary">Target under 1,500 tokens</p>
         <p className="mt-1.5 text-[12px]/[1.45] text-text-muted">
           Copy a compact Markdown summary of this project, its files, papers, recent advising decisions, and open action items for your local assistant.
         </p>

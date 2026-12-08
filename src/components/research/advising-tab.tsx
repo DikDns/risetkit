@@ -52,15 +52,15 @@ function AdvisingNoteCard({ note, onEdit, onRequestDelete }: AdvisingNoteCardPro
   const hasSummary = note.summary.trim().length > 0;
 
   return (
-    <article className="space-y-3 rounded-md border border-border-hairline bg-bg-surface p-4">
+    <article className="space-y-3 border-b border-border-rule py-4 first:pt-2">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[11px] text-text-muted tabular-nums">
+            <span className="font-mono text-[12px] text-text-muted tabular-nums">
               {note.sessionDate}
             </span>
             {note.advisor && (
-              <span className="text-[12px] text-text-muted">· {note.advisor}</span>
+              <span className="text-[12.5px] text-text-muted">{note.advisor}</span>
             )}
             {note.paperTitle && (
               <StatusPill variant="neutral">
@@ -237,18 +237,11 @@ export function AdvisingTab({
   }
 
   return (
-    <div className="space-y-6">
-      <AdvisingActionBar
-        researchId={researchId}
-        actions={actions}
-        counts={counts}
-        onRefresh={refreshAdvising}
-      />
-
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="grid min-h-full grid-cols-1 lg:grid-cols-[minmax(0,68fr)_minmax(280px,32fr)]">
+      <section className="order-2 min-w-0 border-t border-border-rule px-4 py-5 sm:px-6 lg:order-1 lg:border-t-0 lg:border-r">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border-rule">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-[15px]/[1.25] font-semibold tracking-[-0.02em] text-text-primary">
+            <h2 className="text-[15px]/[1.3] font-semibold tracking-[-0.01em] text-text-primary">
               Advising Notes ({filteredNotes.length})
             </h2>
             {papers.length > 0 && (
@@ -260,7 +253,7 @@ export function AdvisingTab({
                   id={filterId}
                   value={paperFilter}
                   onChange={(event) => setPaperFilter(event.target.value)}
-                  className="h-7 rounded-md border border-border-hairline bg-bg-surface px-2 text-[12px] text-text-primary transition-colors focus-visible:border-accent-primary"
+                  className="h-7 rounded border border-border-rule-strong bg-bg-workplane px-2 text-[12px] text-text-primary transition-colors focus-visible:border-accent-primary"
                 >
                   <option value="">All papers</option>
                   {papers.map((paper) => (
@@ -280,29 +273,31 @@ export function AdvisingTab({
         </div>
 
         {filteredNotes.length === 0 ? (
-          <EmptyState
-            icon={<MessageSquare size={18} strokeWidth={1.75} aria-hidden="true" />}
-            title={paperFilter ? "No advising notes for this paper" : "No advising notes yet"}
-            description={
-              paperFilter
-                ? "Clear the paper filter or log a new advising meeting note."
-                : "Capture advisor decisions, meeting notes, and follow-up action items in one place."
-            }
-            action={
-              paperFilter ? (
-                <Button type="button" variant="secondary" size="sm" onClick={() => setPaperFilter("")}>
-                  Show all notes
-                </Button>
-              ) : (
-                <Button type="button" variant="primary" size="sm" onClick={openNewNoteModal}>
-                  <Plus size={13} strokeWidth={1.75} aria-hidden="true" />
-                  <span>New Advising Note</span>
-                </Button>
-              )
-            }
-          />
+          <div className="pt-4">
+            <EmptyState
+              icon={<MessageSquare size={18} strokeWidth={1.75} aria-hidden="true" />}
+              title={paperFilter ? "No advising notes for this paper" : "No advising notes yet"}
+              description={
+                paperFilter
+                  ? "Clear the paper filter or log a new advising meeting note."
+                  : "Capture advisor decisions, meeting notes, and follow-up action items in one place."
+              }
+              action={
+                paperFilter ? (
+                  <Button type="button" variant="secondary" size="sm" onClick={() => setPaperFilter("")}>
+                    Show all notes
+                  </Button>
+                ) : (
+                  <Button type="button" variant="primary" size="sm" onClick={openNewNoteModal}>
+                    <Plus size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <span>New Advising Note</span>
+                  </Button>
+                )
+              }
+            />
+          </div>
         ) : (
-          <div className="space-y-3">
+          <div className="max-w-[72ch]">
             {filteredNotes.map((note) => (
               <AdvisingNoteCard
                 key={note.id}
@@ -314,6 +309,15 @@ export function AdvisingTab({
           </div>
         )}
       </section>
+
+      <aside className="order-1 bg-bg-workplane-subtle px-4 py-5 sm:px-5 lg:order-2">
+        <AdvisingActionBar
+          researchId={researchId}
+          actions={actions}
+          counts={counts}
+          onRefresh={refreshAdvising}
+        />
+      </aside>
 
       <AdvisingNoteModal
         open={modalOpen}

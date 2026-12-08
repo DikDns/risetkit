@@ -104,59 +104,58 @@ export function SettingsClient({
   }
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[1200px] space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-[22px]/[1.18] font-bold tracking-[-0.03em] text-text-primary">
+    <div className="flex flex-1 flex-col bg-bg-workplane">
+      <header className="border-b border-border-rule px-4 py-4 sm:px-6">
+        <h1 className="text-[22px]/[1.25] font-semibold tracking-[-0.02em] text-text-primary">
           Settings
         </h1>
-        <p className="text-[13px]/[1.45] text-text-muted">
-          Manage workspace security, API tokens, Zotero integration, and appearance.
+        <p className="mt-0.5 text-[13px] text-text-muted">
+          Owner credentials, Zotero sync credentials, API tokens, and session lock.
         </p>
       </header>
 
-      <div className="flex flex-col gap-6 md:flex-row md:items-start">
+      <div className="grid flex-1 grid-cols-1 md:grid-cols-[200px_minmax(0,1fr)]">
         <nav
           aria-label="Settings sections"
-          className="flex shrink-0 gap-1.5 overflow-x-auto pb-1 md:sticky md:top-16 md:w-[180px] md:flex-col md:overflow-visible md:pb-0"
+          className="flex shrink-0 gap-1 overflow-x-auto border-b border-border-rule bg-bg-workplane-subtle px-3 py-2.5 md:sticky md:top-11 md:h-[calc(100dvh-2.75rem)] md:flex-col md:overflow-visible md:border-r md:border-b-0 md:p-3"
         >
           {SETTINGS_SECTIONS.map((section) => (
             <a
               key={section.id}
               href={`#${section.id}`}
-              className="shrink-0 rounded-md border border-border-hairline bg-bg-surface px-3 py-1.5 text-[12px] font-medium text-text-muted transition-colors hover:bg-accent-wash hover:text-text-primary md:border-transparent md:bg-transparent md:px-2.5"
+              className="shrink-0 rounded px-2.5 py-1.5 text-[12.5px] font-medium text-text-muted transition-colors hover:bg-bg-frame hover:text-text-primary"
             >
               {section.label}
             </a>
           ))}
         </nav>
 
-        <div className="min-w-0 flex-1 space-y-6">
-          <section id="security" className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="flex flex-col justify-between gap-4 rounded-md border border-border-hairline bg-bg-surface p-5">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <ShieldCheck
-                        size={15}
-                        strokeWidth={1.75}
-                        className="text-status-done-text"
-                        aria-hidden="true"
-                      />
-                      <h2 className="text-[15px]/[1.25] font-semibold tracking-[-0.02em] text-text-primary">
-                        Data Encryption
-                      </h2>
-                    </div>
-                    <StatusPill variant="done">Enabled</StatusPill>
-                  </div>
-                  <p className="text-[12px]/[1.5] text-text-muted">
-                    Notes, abstracts, and API keys are encrypted before storage.
-                  </p>
+        <div className="min-w-0 max-w-[820px] divide-y divide-border-rule px-4 py-2 sm:px-7">
+          <section id="security" className="divide-y divide-border-rule">
+            <div className="grid grid-cols-1 gap-3 py-5 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-6">
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <ShieldCheck
+                    size={14}
+                    strokeWidth={1.75}
+                    className="text-status-done-text"
+                    aria-hidden="true"
+                  />
+                  <h2 className="text-[14px]/[1.3] font-semibold text-text-primary">
+                    Data Encryption
+                  </h2>
                 </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-hairline pt-3">
-                  <span className="text-[12px] text-text-muted">
-                    Password · Last changed {formatTimestamp(overview.passwordChangedAt)}
+                <p className="mt-1 text-[12px]/[1.45] text-text-muted">
+                  Notes, abstracts, and API keys are encrypted before storage.
+                </p>
+              </div>
+              <div className="flex flex-col gap-3">
+                <div>
+                  <StatusPill variant="done">Enabled</StatusPill>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-rule pt-3">
+                  <span className="text-[12.5px] text-text-muted">
+                    Password changed {formatTimestamp(overview.passwordChangedAt)}
                   </span>
                   <Button
                     type="button"
@@ -168,64 +167,63 @@ export function SettingsClient({
                   </Button>
                 </div>
               </div>
+            </div>
 
-              <div className="flex flex-col justify-between gap-4 rounded-md border border-border-hairline bg-bg-surface p-5">
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Clock
-                        size={15}
-                        strokeWidth={1.75}
-                        className="text-accent-primary"
-                        aria-hidden="true"
-                      />
-                      <h2 className="text-[15px]/[1.25] font-semibold tracking-[-0.02em] text-text-primary">
-                        Idle Auto-Lock
-                      </h2>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      disabled={locking}
-                      onClick={() => lock()}
-                    >
-                      <LockKeyhole size={12} strokeWidth={1.75} aria-hidden="true" />
-                      <span>{locking ? "Locking…" : "Lock Now"}</span>
-                    </Button>
-                  </div>
-
-                  <div
-                    role="group"
-                    aria-label="Idle auto-lock timeout"
-                    className="inline-flex max-w-full flex-wrap gap-0.5 rounded-md border border-border-hairline bg-bg-canvas p-1"
-                  >
-                    {IDLE_TIMEOUT_OPTIONS.map((option) => {
-                      const active = overview.idleTimeoutMinutes === option.minutes;
-                      return (
-                        <button
-                          key={option.minutes}
-                          type="button"
-                          aria-pressed={active}
-                          disabled={updatingTimeout}
-                          onClick={() => void handleIdleTimeoutChange(option.minutes)}
-                          className={cn(
-                            "rounded px-2.5 py-1 text-[12px] font-medium transition-colors duration-150 disabled:opacity-50",
-                            active
-                              ? "bg-accent-primary text-accent-on-primary"
-                              : "text-text-muted hover:text-text-primary",
-                          )}
-                        >
-                          {option.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <p className="text-[12px]/[1.45] text-text-muted">
-                    Disables inactivity lock; sessions still expire after 7 days.
-                  </p>
+            <div className="grid grid-cols-1 gap-3 py-5 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-6">
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <Clock
+                    size={14}
+                    strokeWidth={1.75}
+                    className="text-accent-primary"
+                    aria-hidden="true"
+                  />
+                  <h2 className="text-[14px]/[1.3] font-semibold text-text-primary">
+                    Idle Auto-Lock
+                  </h2>
                 </div>
+                <p className="mt-1 text-[12px]/[1.45] text-text-muted">
+                  Flushes pending SOTA edits before locking; sessions expire after 7 days.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div
+                  role="group"
+                  aria-label="Idle auto-lock timeout"
+                  className="inline-flex max-w-full flex-wrap gap-0.5 rounded border border-border-rule bg-bg-frame p-0.5"
+                >
+                  {IDLE_TIMEOUT_OPTIONS.map((option) => {
+                    const active = overview.idleTimeoutMinutes === option.minutes;
+                    return (
+                      <button
+                        key={option.minutes}
+                        type="button"
+                        aria-pressed={active}
+                        disabled={updatingTimeout}
+                        onClick={() => void handleIdleTimeoutChange(option.minutes)}
+                        className={cn(
+                          "rounded-[3px] border px-2.5 py-1 text-[12px] font-medium transition-colors duration-120 disabled:opacity-50",
+                          active
+                            ? "border-accent-primary bg-accent-primary text-accent-on-primary"
+                            : "border-transparent text-text-muted hover:text-text-primary",
+                        )}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={locking}
+                  onClick={() => lock()}
+                >
+                  <LockKeyhole size={12} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{locking ? "Locking…" : "Lock Now"}</span>
+                </Button>
               </div>
             </div>
 
@@ -239,18 +237,18 @@ export function SettingsClient({
 
           <section
             id="appearance"
-            className="space-y-4 rounded-md border border-border-hairline bg-bg-surface p-5"
+            className="grid grid-cols-1 gap-3 py-5 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-6"
           >
-            <div className="space-y-1">
-              <h2 className="text-[15px]/[1.25] font-semibold tracking-[-0.02em] text-text-primary">
+            <div>
+              <h2 className="text-[14px]/[1.3] font-semibold text-text-primary">
                 Appearance &amp; Session
               </h2>
-              <p className="text-[12px]/[1.45] text-text-muted">
-                Choose your workspace color theme or end your browser session.
+              <p className="mt-1 text-[12px]/[1.45] text-text-muted">
+                Choose Daylight Instrument or Night Lab palette, or end this session.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border-hairline pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <span className="text-[13px] font-medium text-text-primary">Theme</span>
                 <ThemeToggle />
@@ -259,11 +257,11 @@ export function SettingsClient({
               <Button
                 type="button"
                 variant="danger"
-                size="md"
+                size="sm"
                 disabled={signingOut}
                 onClick={() => void handleSignOut()}
               >
-                <LogOut size={14} strokeWidth={1.75} aria-hidden="true" />
+                <LogOut size={13} strokeWidth={1.75} aria-hidden="true" />
                 <span>{signingOut ? "Signing out…" : "Sign Out"}</span>
               </Button>
             </div>

@@ -126,9 +126,9 @@ export function ResearchHeader({
   const openProviderLabel = formatOpenProviderLabel(research.sourceDocUrl);
 
   return (
-    <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <header className="flex flex-col gap-3 border-b border-border-rule bg-bg-workplane px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6">
       <div className="min-w-0 space-y-1">
-        <h1 className="text-[22px]/[1.18] font-bold tracking-[-0.03em] text-text-primary">
+        <h1 className="text-[22px]/[1.25] font-semibold tracking-[-0.02em] text-text-primary">
           {research.title}
         </h1>
         <div className="flex flex-wrap items-center gap-2">
@@ -146,7 +146,7 @@ export function ResearchHeader({
           value={research.status}
           disabled={statusBusy}
           onChange={(event) => void handleStatusChange(event.target.value as ResearchStatus)}
-          className="h-8 rounded-md border border-border-hairline bg-bg-surface px-2.5 text-[12px] font-medium text-text-primary transition-colors duration-150 hover:bg-accent-wash focus-visible:border-accent-primary disabled:opacity-50"
+          className="h-[32px] rounded border border-border-rule-strong bg-bg-workplane px-2.5 text-[12.5px] font-medium text-text-primary transition-colors hover:bg-bg-workplane-subtle focus-visible:border-accent-primary disabled:opacity-50"
         >
           {RESEARCH_STATUSES.map((option) => (
             <option key={option} value={option}>

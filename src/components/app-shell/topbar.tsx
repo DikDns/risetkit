@@ -1,10 +1,14 @@
 "use client";
 
-import { ChevronRight, Copy, LockKeyhole, Menu } from "lucide-react";
+import { Copy, FolderKanban, LockKeyhole, Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useState, type ReactNode } from "react";
-import { findRouteByPath, ICON_BUTTON_CLASS, NAV_ICON_PROPS } from "@/components/app-shell/navigation";
+import {
+  findRouteByPath,
+  ICON_BUTTON_CLASS,
+  NAV_ICON_PROPS,
+} from "@/components/app-shell/navigation";
 import { Sidebar, type SidebarProps } from "@/components/app-shell/sidebar";
 import { ThemeToggle } from "@/components/preferences";
 import { useIdleLock } from "@/components/session/idle-lock-provider";
@@ -22,6 +26,7 @@ export type AppTopbarProps = {
   onCopyAgentContext?: () => void | Promise<void>;
   copyingContext?: boolean;
   sidebarProps?: Omit<SidebarProps, "collapsed" | "onToggle" | "onNavigate">;
+  onOpenProjectIndex?: () => void;
 };
 
 function MobileNavSheet({
@@ -50,6 +55,7 @@ export function AppTopbar({
   onCopyAgentContext,
   copyingContext = false,
   sidebarProps,
+  onOpenProjectIndex,
 }: AppTopbarProps = {}) {
   const { lock, busy } = useIdleLock();
   const currentPage = findRouteByPath(usePathname());
@@ -62,26 +68,26 @@ export function AppTopbar({
         : [];
 
   return (
-    <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border-hairline bg-bg-surface px-3 md:px-6">
+    <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border-rule bg-bg-frame px-3 md:h-11 md:px-5">
       <div className="flex min-w-0 items-center gap-2">
         <MobileNavSheet sidebarProps={sidebarProps} />
         {resolvedBreadcrumbs.length > 0 && (
           <nav aria-label="Breadcrumb" className="min-w-0">
-            <ol className="flex min-w-0 items-center gap-1 text-[13px]">
+            <ol className="flex min-w-0 items-center gap-1.5 text-[13px]">
               {resolvedBreadcrumbs.map((crumb, index) => {
                 const isLast = index === resolvedBreadcrumbs.length - 1;
                 return (
                   <Fragment key={`${crumb.label}-${index}`}>
                     {index > 0 && (
-                      <li aria-hidden="true" className="shrink-0 text-text-muted">
-                        <ChevronRight size={13} strokeWidth={1.75} />
+                      <li aria-hidden="true" className="shrink-0 text-border-rule-strong">
+                        /
                       </li>
                     )}
                     <li className="min-w-0 truncate">
                       {crumb.href && !isLast ? (
                         <Link
                           href={crumb.href}
-                          className="rounded text-text-muted transition-colors duration-150 hover:text-accent-primary"
+                          className="rounded px-1 py-0.5 text-text-muted transition-colors hover:bg-bg-frame-hover hover:text-text-primary"
                         >
                           {crumb.label}
                         </Link>
@@ -89,14 +95,18 @@ export function AppTopbar({
                         <Link
                           href={crumb.href}
                           aria-current="page"
-                          className="rounded font-medium text-text-primary transition-colors duration-150 hover:text-accent-primary"
+                          className="rounded px-1 py-0.5 font-medium text-text-primary transition-colors hover:text-accent-primary"
                         >
                           {crumb.label}
                         </Link>
                       ) : (
                         <span
                           aria-current={isLast ? "page" : undefined}
-                          className={isLast ? "font-medium text-text-primary" : "text-text-muted"}
+                          className={
+                            isLast
+                              ? "font-medium text-text-primary"
+                              : "text-text-muted"
+                          }
                         >
                           {crumb.label}
                         </span>
@@ -110,7 +120,23 @@ export function AppTopbar({
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        {onOpenProjectIndex && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onOpenProjectIndex}
+            className="hidden lg:inline-flex"
+            title="Open project index (Ctrl+K)"
+          >
+            <FolderKanban size={13} strokeWidth={1.75} aria-hidden="true" />
+            <span>Projects</span>
+            <kbd className="rounded border border-border-rule bg-bg-workplane px-1 font-mono text-[10.5px] text-text-muted">
+              ⌘K
+            </kbd>
+          </Button>
+        )}
+
         {contextAction ??
           (onCopyAgentContext ? (
             <Button
@@ -123,20 +149,24 @@ export function AppTopbar({
               <span className="hidden sm:inline">
                 {copyingContext ? "Copying…" : "Copy Agent Context"}
               </span>
-              <span className="sr-only sm:hidden">Copy Agent Context</span>
+              <span className="sm:hidden">Context</span>
             </Button>
           ) : null)}
-        <ThemeToggle />
-        <button
-          type="button"
+
+        <div className="hidden sm:block">
+          <ThemeToggle />
+        </div>
+
+        <Button
+          variant="ghost"
+          size="sm"
           disabled={busy}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => lock()}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border-hairline bg-bg-canvas px-2.5 py-1.5 font-medium transition-colors duration-150 enabled:hover:bg-accent-wash disabled:opacity-50"
+          onClick={() => void lock()}
+          aria-label="Lock"
         >
-          <LockKeyhole {...NAV_ICON_PROPS} size={14} />
-          <span>{busy ? "Locking…" : "Lock"}</span>
-        </button>
+          <LockKeyhole size={14} strokeWidth={1.75} aria-hidden="true" />
+          <span className="hidden sm:inline">{busy ? "Locking…" : "Lock"}</span>
+        </Button>
       </div>
     </header>
   );

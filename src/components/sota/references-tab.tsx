@@ -160,9 +160,9 @@ export function ReferencesTab({
   }
 
   return (
-    <section className="space-y-3">
+    <section className="flex flex-col">
       {/* Toolbar */}
-      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-2.5 border-b border-border-rule px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative w-full sm:w-56">
             <Search
@@ -312,35 +312,35 @@ export function ReferencesTab({
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-md border border-border-hairline bg-bg-surface">
+        <div className="overflow-x-auto border-b border-border-rule bg-bg-workplane">
           <table className="w-full min-w-[920px] border-collapse text-left">
             <thead>
-              <tr className="border-b border-border-hairline bg-bg-surface">
-                <th scope="col" className="w-16 px-3 py-2.5 text-center">
-                  <span className="eyebrow text-text-muted">SOTA</span>
+              <tr className="border-b border-border-rule bg-bg-workplane-subtle text-[12px] font-medium text-text-muted">
+                <th scope="col" className="w-16 py-2.5 pr-3 pl-4 text-center font-medium sm:pl-6">
+                  SOTA
                 </th>
-                <th scope="col" className="min-w-[260px] px-3 py-2.5">
-                  <span className="eyebrow text-text-muted">Reference</span>
+                <th scope="col" className="min-w-[260px] px-3 py-2.5 font-medium">
+                  Reference
                 </th>
-                <th scope="col" className="w-28 px-3 py-2.5">
-                  <span className="eyebrow text-text-muted">Read</span>
+                <th scope="col" className="w-28 px-3 py-2.5 font-medium">
+                  Read
                 </th>
-                <th scope="col" className="w-28 px-3 py-2.5">
-                  <span className="eyebrow text-text-muted">Verify</span>
+                <th scope="col" className="w-28 px-3 py-2.5 font-medium">
+                  Verify
                 </th>
-                <th scope="col" className="w-40 px-3 py-2.5">
-                  <span className="eyebrow text-text-muted">Cited In</span>
+                <th scope="col" className="w-40 px-3 py-2.5 font-medium">
+                  Cited in
                 </th>
-                <th scope="col" className="min-w-[200px] px-3 py-2.5">
-                  <span className="eyebrow text-text-muted">Relevance Notes</span>
+                <th scope="col" className="min-w-[200px] px-3 py-2.5 font-medium">
+                  Relevance notes
                 </th>
-                <th scope="col" className="w-52 px-3 py-2.5 text-right">
-                  <span className="eyebrow text-text-muted">Links &amp; Actions</span>
+                <th scope="col" className="w-52 py-2.5 pr-4 pl-3 text-right font-medium sm:pr-6">
+                  Links &amp; actions
                 </th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-border-hairline">
+            <tbody className="divide-y divide-border-rule">
               {filteredReferences.map((item) => {
                 const busy = Boolean(mutatingIds[item.id]);
                 const isActiveDrawer = drawerPaperRefId === item.id;

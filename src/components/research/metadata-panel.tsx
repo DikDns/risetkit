@@ -185,14 +185,14 @@ export function MetadataPanel({
   return (
     <section
       aria-labelledby="research-metadata-heading"
-      className="rounded-md border border-border-hairline bg-bg-surface p-4"
+      className="px-4 py-5 sm:px-6"
     >
-      <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
+      <form onSubmit={(event) => void handleSubmit(event)} className="max-w-[72ch] space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h2
               id="research-metadata-heading"
-              className="text-[15px]/[1.25] font-semibold tracking-[-0.02em] text-text-primary"
+              className="text-[15px]/[1.3] font-semibold tracking-[-0.01em] text-text-primary"
             >
               Research Metadata &amp; Abstract
             </h2>

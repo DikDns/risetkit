@@ -17,10 +17,8 @@ export type DrawerContentProps = ComponentPropsWithoutRef<typeof RadixDialog.Con
 };
 
 const DRAWER_SIDE_CLASS: Record<DrawerSide, string> = {
-  right:
-    "inset-y-0 right-0 w-full border-l border-border-hairline sm:w-[440px]",
-  left:
-    "inset-y-0 left-0 w-[240px] max-w-[calc(100vw-48px)] border-r border-border-hairline data-[state=open]:animate-[sheet-in_150ms_ease]",
+  right: "inset-y-0 right-0 w-full border-l border-border-rule-strong sm:w-[440px]",
+  left: "inset-y-0 left-0 w-[300px] max-w-[calc(100vw-48px)] border-r border-border-rule-strong data-[state=open]:animate-[sheet-in_120ms_ease]",
 };
 
 export function DrawerContent({
@@ -32,10 +30,10 @@ export function DrawerContent({
 }: DrawerContentProps) {
   return (
     <RadixDialog.Portal>
-      <RadixDialog.Overlay className="fixed inset-0 z-40 bg-black/50 transition-opacity duration-150" />
+      <RadixDialog.Overlay className="fixed inset-0 z-40 bg-black/40 transition-opacity duration-120" />
       <RadixDialog.Content
         className={cn(
-          "fixed z-50 flex h-dvh flex-col bg-bg-surface text-text-primary shadow-sm transition-transform duration-150",
+          "fixed z-50 flex h-dvh flex-col bg-bg-workplane text-text-primary transition-transform duration-120",
           DRAWER_SIDE_CLASS[side],
           className,
         )}
@@ -45,7 +43,7 @@ export function DrawerContent({
         {showCloseButton && (
           <RadixDialog.Close
             aria-label="Close drawer"
-            className="absolute top-3 right-3 grid size-7 place-items-center rounded text-text-muted transition-colors duration-150 hover:bg-accent-wash hover:text-text-primary"
+            className="absolute top-2.5 right-3 grid size-7 place-items-center rounded text-text-muted transition-colors duration-120 hover:bg-bg-frame-hover hover:text-text-primary"
           >
             <X size={15} strokeWidth={1.75} aria-hidden="true" />
           </RadixDialog.Close>
@@ -58,7 +56,10 @@ export function DrawerContent({
 export function DrawerHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex shrink-0 flex-col gap-1 border-b border-border-hairline px-5 py-4 pr-12", className)}
+      className={cn(
+        "flex shrink-0 flex-col gap-1 border-b border-border-rule bg-bg-frame px-5 py-3.5 pr-12",
+        className,
+      )}
       {...props}
     />
   );
@@ -70,7 +71,7 @@ export function DrawerTitle({
 }: ComponentPropsWithoutRef<typeof RadixDialog.Title>) {
   return (
     <RadixDialog.Title
-      className={cn("text-[15px]/[1.25] font-semibold tracking-[-0.02em] text-text-primary", className)}
+      className={cn("text-[15px]/[1.3] font-semibold tracking-[-0.01em] text-text-primary", className)}
       {...props}
     />
   );
@@ -82,7 +83,7 @@ export function DrawerDescription({
 }: ComponentPropsWithoutRef<typeof RadixDialog.Description>) {
   return (
     <RadixDialog.Description
-      className={cn("text-[12px]/[1.4] text-text-muted", className)}
+      className={cn("text-[12.5px]/[1.45] text-text-muted", className)}
       {...props}
     />
   );
@@ -96,7 +97,7 @@ export function DrawerFooter({ className, ...props }: HTMLAttributes<HTMLDivElem
   return (
     <div
       className={cn(
-        "flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border-hairline px-5 py-3.5",
+        "flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border-rule bg-bg-workplane-subtle px-5 py-3",
         className,
       )}
       {...props}

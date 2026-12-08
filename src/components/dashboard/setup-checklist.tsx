@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, Circle, Clock, X } from "lucide-react";
+import { CheckCircle2, Circle, Clock, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -53,12 +53,17 @@ export function SetupChecklist({
   return (
     <section
       aria-labelledby="setup-checklist-heading"
-      className="rounded-md border border-border-hairline bg-bg-surface p-4"
+      className="border-b border-border-rule bg-bg-frame px-4 py-3.5 sm:px-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <p className="eyebrow text-accent-primary">Workspace Setup</p>
-          <span className="font-mono text-[11px] text-text-muted">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2
+            id="setup-checklist-heading"
+            className="text-[13px] font-semibold text-text-primary"
+          >
+            Workspace setup
+          </h2>
+          <span className="rounded-[3px] border border-border-rule bg-bg-workplane px-1.5 py-0.5 text-[11.5px] font-medium tabular-nums text-text-muted">
             {completedCount}/3 done
           </span>
         </div>
@@ -73,93 +78,98 @@ export function SetupChecklist({
         </Button>
       </div>
 
-      <h2
-        id="setup-checklist-heading"
-        className="mt-1.5 text-[15px]/[1.25] font-semibold tracking-[-0.02em] text-text-primary"
-      >
-        Get your workspace ready
-      </h2>
-
-      <ol className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-3">
-        <li className="flex flex-col justify-between gap-3 rounded-md border border-border-hairline bg-bg-canvas p-3">
-          <div className="space-y-1.5">
+      <ol className="mt-3 grid grid-cols-1 gap-px overflow-hidden rounded border border-border-rule bg-border-rule md:grid-cols-3">
+        <li className="flex flex-col justify-between gap-2.5 bg-bg-workplane p-3.5">
+          <div className="space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-text-muted">
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted">
                 {step1Done ? (
-                  <CheckCircle2 size={14} strokeWidth={1.75} className="text-status-done-text" aria-hidden="true" />
+                  <CheckCircle2
+                    size={14}
+                    strokeWidth={1.75}
+                    className="text-status-done-text"
+                    aria-hidden="true"
+                  />
                 ) : (
                   <Circle size={14} strokeWidth={1.75} aria-hidden="true" />
                 )}
-                Step 1
+                Create first research
               </span>
               <StatusPill variant={step1Done ? "done" : "neutral"}>
                 {step1Done ? "Done" : "Pending"}
               </StatusPill>
             </div>
-            <p className="text-[13px]/[1.35] font-semibold text-text-primary">
-              Create your first research project
-            </p>
-            <p className="text-[12px]/[1.4] text-text-muted">
-              Track files, manuscripts, SOTA tables, and advising notes in one place.
+            <p className="text-[12.5px]/[1.45] text-text-muted">
+              Organize manuscripts, SOTA matrices, and advising notes.
             </p>
           </div>
           <div>
             {step1Done ? (
-              <span className="text-[12px] text-status-done-text">Project created</span>
+              <span className="text-[12px] font-medium text-status-done-text">Project created</span>
             ) : (
               <Button variant="secondary" size="sm" onClick={onCreateResearch}>
-                New research
-                <ArrowRight size={12} strokeWidth={1.75} aria-hidden="true" />
+                New Research
               </Button>
             )}
           </div>
         </li>
 
-        <li className="flex flex-col justify-between gap-3 rounded-md border border-border-hairline bg-bg-canvas p-3">
-          <div className="space-y-1.5">
+        <li className="flex flex-col justify-between gap-2.5 bg-bg-workplane p-3.5">
+          <div className="space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-text-muted">
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted">
                 {step2Done ? (
-                  <CheckCircle2 size={14} strokeWidth={1.75} className="text-status-done-text" aria-hidden="true" />
+                  <CheckCircle2
+                    size={14}
+                    strokeWidth={1.75}
+                    className="text-status-done-text"
+                    aria-hidden="true"
+                  />
                 ) : (
                   <Circle size={14} strokeWidth={1.75} aria-hidden="true" />
                 )}
-                Step 2
+                Connect Zotero
               </span>
               <StatusPill variant={step2Done ? "done" : "neutral"}>
                 {step2Done ? "Done" : "Pending"}
               </StatusPill>
             </div>
-            <p className="text-[13px]/[1.35] font-semibold text-text-primary">
-              Connect Zotero
-            </p>
-            <p className="text-[12px]/[1.4] text-text-muted">
+            <p className="text-[12.5px]/[1.45] text-text-muted">
               Sync collections, metadata, and citation keys with your shared library.
             </p>
           </div>
           <div>
             <Link
               href="/settings#zotero"
-              className="inline-flex items-center gap-1 text-[12px] font-medium text-accent-primary transition-opacity duration-150 hover:opacity-80"
+              className="text-[12.5px] font-medium text-accent-primary hover:underline"
             >
-              <span>{step2Done ? "Manage Zotero" : "Connect in Settings"}</span>
-              <ArrowRight size={12} strokeWidth={1.75} aria-hidden="true" />
+              {step2Done ? "Manage Zotero" : "Connect in Settings"}
             </Link>
           </div>
         </li>
 
-        <li className="flex flex-col justify-between gap-3 rounded-md border border-border-hairline bg-bg-canvas p-3">
-          <div className="space-y-1.5">
+        <li className="flex flex-col justify-between gap-2.5 bg-bg-workplane p-3.5">
+          <div className="space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-text-muted">
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted">
                 {step3State === "done" ? (
-                  <CheckCircle2 size={14} strokeWidth={1.75} className="text-status-done-text" aria-hidden="true" />
+                  <CheckCircle2
+                    size={14}
+                    strokeWidth={1.75}
+                    className="text-status-done-text"
+                    aria-hidden="true"
+                  />
                 ) : step3State === "in_progress" ? (
-                  <Clock size={14} strokeWidth={1.75} className="text-status-pending-text" aria-hidden="true" />
+                  <Clock
+                    size={14}
+                    strokeWidth={1.75}
+                    className="text-status-pending-text"
+                    aria-hidden="true"
+                  />
                 ) : (
                   <Circle size={14} strokeWidth={1.75} aria-hidden="true" />
                 )}
-                Step 3
+                Connect Local Agent
               </span>
               <StatusPill
                 variant={
@@ -177,34 +187,30 @@ export function SetupChecklist({
                     : "Pending"}
               </StatusPill>
             </div>
-            <p className="text-[13px]/[1.35] font-semibold text-text-primary">
-              Connect Local Agent
-            </p>
             {step3State === "in_progress" ? (
-              <p className="text-[12px]/[1.4] text-status-pending-text">
-                Token created · Run{" "}
-                <code className="rounded border border-border-hairline bg-bg-surface px-1 py-0.5 font-mono text-[11px] text-text-primary">
+              <p className="text-[12.5px]/[1.45] text-status-pending-text">
+                Token created. Run{" "}
+                <code className="rounded border border-border-rule bg-bg-frame px-1 py-0.5 font-mono text-[11.5px] text-text-primary">
                   risetkit context
                 </code>{" "}
-                locally to verify
+                locally to verify.
               </p>
             ) : step3State === "done" ? (
-              <p className="text-[12px]/[1.4] text-text-muted">
+              <p className="text-[12.5px]/[1.45] text-text-muted">
                 Local CLI/MCP agent verified and connected to your workspace.
               </p>
             ) : (
-              <p className="text-[12px]/[1.4] text-text-muted">
-                Create an API token and connect your local CLI or MCP assistant.
+              <p className="text-[12.5px]/[1.45] text-text-muted">
+                Create an API token and link your local CLI or MCP client.
               </p>
             )}
           </div>
           <div>
             <Link
               href="/settings#agent-bridge"
-              className="inline-flex items-center gap-1 text-[12px] font-medium text-accent-primary transition-opacity duration-150 hover:opacity-80"
+              className="text-[12.5px] font-medium text-accent-primary hover:underline"
             >
-              <span>{step3State === "done" ? "View setup" : "Configure Agent Bridge"}</span>
-              <ArrowRight size={12} strokeWidth={1.75} aria-hidden="true" />
+              {step3State === "done" ? "View setup" : "Configure Agent Bridge"}
             </Link>
           </div>
         </li>

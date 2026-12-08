@@ -1,11 +1,10 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, Copy, FolderOpen, GitBranch, Star } from "lucide-react";
+import { ArrowUpRight, Copy, FolderOpen, GitBranch, Star } from "lucide-react";
 import Link from "next/link";
-import { formatCountLabel, type ResearchStatus } from "@/components/research/format-helpers";
+import { type ResearchStatus } from "@/components/research/format-helpers";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
-import { StatusPill } from "@/components/ui/status-pill";
 import { formatOpenProviderLabel, toSafeExternalUrl } from "@/lib/provider-label";
 
 export type DashboardResearchItem = {
@@ -45,29 +44,39 @@ export function PrimaryFocusCard({
   return (
     <section
       aria-labelledby="primary-focus-title"
-      className="rounded-md border border-accent-primary/40 bg-bg-surface p-5"
+      className="grid grid-cols-1 border-b border-border-rule bg-bg-workplane lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.9fr)]"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="eyebrow text-accent-primary">PRIMARY FOCUS</span>
-            <StatusPill variant="done">Active</StatusPill>
-          </div>
-          <h2
-            id="primary-focus-title"
-            className="text-[18px]/[1.25] font-semibold tracking-[-0.02em] text-text-primary"
-          >
-            <Link
-              href={`/research/${research.slug}`}
-              className="transition-colors duration-150 hover:text-accent-primary"
-            >
-              {research.title}
-            </Link>
-          </h2>
-          <p className="font-mono text-[12px] text-text-muted">{research.slug}</p>
+      <div className="min-w-0 border-b border-border-rule px-4 py-5 sm:px-6 lg:border-r lg:border-b-0">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-accent-primary">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-accent-primary" />
+            Primary focus
+          </span>
+          <span className="font-mono text-[12px] text-text-muted">{research.slug}</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <h2
+          id="primary-focus-title"
+          className="mt-2 text-[22px]/[1.25] font-semibold tracking-[-0.02em] text-text-primary"
+        >
+          <Link
+            href={`/research/${research.slug}`}
+            className="transition-colors hover:text-accent-primary"
+          >
+            {research.title}
+          </Link>
+        </h2>
+
+        {research.abstractExcerpt && (
+          <p className="mt-2 line-clamp-3 max-w-[72ch] text-[13.5px]/[1.55] text-text-muted">
+            {research.abstractExcerpt}
+          </p>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Button variant="primary" size="sm" asChild>
+            <Link href={`/research/${research.slug}`}>Open Workspace</Link>
+          </Button>
           {safeDocUrl && (
             <Button variant="secondary" size="sm" asChild>
               <a href={safeDocUrl} target="_blank" rel="noopener noreferrer">
@@ -85,28 +94,52 @@ export function PrimaryFocusCard({
             <Copy size={13} strokeWidth={1.75} aria-hidden="true" />
             <span>{copyingContext ? "Copying…" : "Copy Agent Context"}</span>
           </Button>
-          <Button variant="primary" size="sm" asChild>
-            <Link href={`/research/${research.slug}`}>
-              <span>Open Workspace</span>
-              <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
-            </Link>
-          </Button>
         </div>
       </div>
 
-      {research.abstractExcerpt && (
-        <p className="mt-3 line-clamp-2 max-w-3xl text-[13px]/[1.5] text-text-muted">
-          {research.abstractExcerpt}
-        </p>
-      )}
+      <div className="flex min-w-0 flex-col justify-between gap-4 bg-bg-workplane-subtle px-4 py-5 sm:px-6">
+        <div className="grid grid-cols-3 gap-3 border-b border-border-rule pb-3.5">
+          <div>
+            <p className="text-[12px] text-text-muted">Papers</p>
+            <p className="mt-0.5 text-[16px] font-semibold tabular-nums text-text-primary">
+              {research.paperCount}
+            </p>
+          </div>
+          <div>
+            <p className="text-[12px] text-text-muted">Open actions</p>
+            <p className="mt-0.5 text-[16px] font-semibold tabular-nums text-text-primary">
+              {research.openActionCount}
+            </p>
+          </div>
+          <div>
+            <p className="text-[12px] text-text-muted">Artifacts</p>
+            <p className="mt-0.5 text-[16px] font-semibold tabular-nums text-text-primary">
+              {research.artifactCount}
+            </p>
+          </div>
+        </div>
 
-      {(research.workspacePath || research.repoPath) && (
-        <div className="mt-3.5 flex flex-wrap items-center gap-2">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2 text-[12.5px]">
+            <span className="text-text-muted">Zotero collection</span>
+            <span className="truncate font-medium text-text-primary">
+              {research.zoteroCollectionName ??
+                (research.zoteroCollectionKey ? research.zoteroCollectionKey : "Unlinked")}
+            </span>
+          </div>
+
           {research.workspacePath && (
-            <div className="inline-flex max-w-full items-center gap-1.5 rounded border border-border-hairline bg-bg-canvas py-1 pr-1 pl-2">
-              <FolderOpen size={13} strokeWidth={1.75} className="shrink-0 text-text-muted" aria-hidden="true" />
-              <span className="truncate font-mono text-[11px] text-text-primary">
-                {research.workspacePath}
+            <div className="flex items-center justify-between gap-1.5 rounded border border-border-rule bg-bg-workplane py-1 pr-1 pl-2">
+              <span className="flex min-w-0 items-center gap-1.5">
+                <FolderOpen
+                  size={13}
+                  strokeWidth={1.75}
+                  className="shrink-0 text-text-muted"
+                  aria-hidden="true"
+                />
+                <span className="truncate font-mono text-[11.5px] text-text-primary">
+                  {research.workspacePath}
+                </span>
               </span>
               <CopyButton
                 value={research.workspacePath}
@@ -119,11 +152,19 @@ export function PrimaryFocusCard({
               />
             </div>
           )}
+
           {research.repoPath && (
-            <div className="inline-flex max-w-full items-center gap-1.5 rounded border border-border-hairline bg-bg-canvas py-1 pr-1 pl-2">
-              <GitBranch size={13} strokeWidth={1.75} className="shrink-0 text-text-muted" aria-hidden="true" />
-              <span className="truncate font-mono text-[11px] text-text-primary">
-                {research.repoPath}
+            <div className="flex items-center justify-between gap-1.5 rounded border border-border-rule bg-bg-workplane py-1 pr-1 pl-2">
+              <span className="flex min-w-0 items-center gap-1.5">
+                <GitBranch
+                  size={13}
+                  strokeWidth={1.75}
+                  className="shrink-0 text-text-muted"
+                  aria-hidden="true"
+                />
+                <span className="truncate font-mono text-[11.5px] text-text-primary">
+                  {research.repoPath}
+                </span>
               </span>
               <CopyButton
                 value={research.repoPath}
@@ -136,27 +177,20 @@ export function PrimaryFocusCard({
               />
             </div>
           )}
-        </div>
-      )}
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-hairline pt-3">
-        <p className="font-mono text-[11px] text-text-muted">
-          {formatCountLabel(research.artifactCount, "file")} ·{" "}
-          {formatCountLabel(research.paperCount, "paper")} ·{" "}
-          {formatCountLabel(research.openActionCount, "open action")}
-        </p>
-        {research.keywords.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {research.keywords.slice(0, 4).map((keyword) => (
-              <span
-                key={keyword}
-                className="rounded border border-border-hairline bg-bg-canvas px-1.5 py-0.5 text-[11px] text-text-muted"
-              >
-                {keyword}
-              </span>
-            ))}
-          </div>
-        )}
+          {research.keywords.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {research.keywords.slice(0, 5).map((keyword) => (
+                <span
+                  key={keyword}
+                  className="rounded-[3px] border border-border-rule bg-bg-workplane px-1.5 py-0.5 text-[11.5px] text-text-muted"
+                >
+                  {keyword}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -173,15 +207,20 @@ export function NoPrimaryFocusCallout({
 }) {
   const firstActive = activeResearches[0];
   return (
-    <section className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border-hairline bg-bg-surface px-4 py-3.5">
+    <section className="flex flex-wrap items-center justify-between gap-3 border-b border-border-rule bg-bg-workplane-subtle px-4 py-3.5 sm:px-6">
       <div className="flex items-start gap-2.5">
-        <Star size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-accent-primary" aria-hidden="true" />
+        <Star
+          size={15}
+          strokeWidth={1.75}
+          className="mt-0.5 shrink-0 text-accent-primary"
+          aria-hidden="true"
+        />
         <div>
           <p className="text-[13px]/[1.35] font-semibold text-text-primary">
             No Primary Focus selected
           </p>
-          <p className="text-[12px]/[1.4] text-text-muted">
-            Pin one active project here so it stays at the top of your sidebar and acts as the default for local agent commands.
+          <p className="text-[12.5px]/[1.45] text-text-muted">
+            Pin one active project so local agent commands default to it.
           </p>
         </div>
       </div>

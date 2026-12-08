@@ -14,11 +14,11 @@ export const APP_ROUTES: readonly AppRoute[] = [
 ];
 
 export const ICON_BUTTON_CLASS =
-  "grid size-8 shrink-0 place-items-center rounded text-text-muted transition-colors hover:bg-accent-wash hover:text-text-primary";
+  "grid size-8 shrink-0 place-items-center rounded border border-transparent text-text-muted transition-colors duration-120 hover:bg-bg-frame-hover hover:text-text-primary";
 
 export const NAV_ICON_PROPS = {
-  size: 15,
-  strokeWidth: 1.75,
+  size: 16,
+  strokeWidth: 1.65,
   "aria-hidden": true,
 } as const;
 
