@@ -1,10 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { createTRPCRouter, webOnlyProcedure } from "@/server/api/trpc";
 import { writeAuditLog } from "@/server/audit";
-import { getIdleTimeoutMinutes } from "@/server/auth";
+import { parseIdleTimeoutSetting } from "@/server/auth";
 import {
   accessLogs,
   apiTokens,
@@ -72,50 +72,37 @@ const safeTokenColumns = {
 
 export const securityRouter = createTRPCRouter({
   getOverview: webOnlyProcedure.query(async ({ ctx }) => {
-    const [
-      [user],
-      idleTimeoutMinutes,
-      [onboardingSetting],
-      activeTokenCount,
-      usedActiveTokenCount,
-      zoteroConnectionCount,
-      researchCount,
-    ] = await Promise.all([
-      ctx.db
-        .select({ passwordChangedAt: users.passwordChangedAt })
-        .from(users)
-        .where(eq(users.id, ctx.auth.userId))
-        .limit(1),
-      getIdleTimeoutMinutes(),
-      ctx.db
-        .select({ value: appSettings.value })
-        .from(appSettings)
-        .where(eq(appSettings.key, "onboardingDismissed"))
-        .limit(1),
-      ctx.db.$count(
-        apiTokens,
-        and(eq(apiTokens.userId, ctx.auth.userId), isNull(apiTokens.revokedAt)),
-      ),
-      ctx.db.$count(
-        apiTokens,
-        and(
-          eq(apiTokens.userId, ctx.auth.userId),
-          isNull(apiTokens.revokedAt),
-          isNotNull(apiTokens.lastUsedAt),
-        ),
-      ),
-      ctx.db.$count(zoteroConnections, eq(zoteroConnections.userId, ctx.auth.userId)),
-      ctx.db.$count(researches),
-    ]);
+    const [row] = await ctx.db
+      .select({
+        passwordChangedAt: users.passwordChangedAt,
+        idleTimeoutRaw: sql<string | null>`(SELECT ${appSettings.value} FROM ${appSettings} WHERE ${appSettings.key} = 'idleTimeoutMinutes' LIMIT 1)`,
+        onboardingDismissedRaw: sql<string | null>`(SELECT ${appSettings.value} FROM ${appSettings} WHERE ${appSettings.key} = 'onboardingDismissed' LIMIT 1)`,
+        activeTokenCount: sql<number>`CAST((SELECT COUNT(*) FROM ${apiTokens} WHERE ${apiTokens.userId} = ${ctx.auth.userId} AND ${apiTokens.revokedAt} IS NULL) AS INTEGER)`,
+        usedActiveTokenCount: sql<number>`CAST((SELECT COUNT(*) FROM ${apiTokens} WHERE ${apiTokens.userId} = ${ctx.auth.userId} AND ${apiTokens.revokedAt} IS NULL AND ${apiTokens.lastUsedAt} IS NOT NULL) AS INTEGER)`,
+        zoteroConnectionCount: sql<number>`CAST((SELECT COUNT(*) FROM ${zoteroConnections} WHERE ${zoteroConnections.userId} = ${ctx.auth.userId}) AS INTEGER)`,
+        researchCount: sql<number>`CAST((SELECT COUNT(*) FROM ${researches}) AS INTEGER)`,
+      })
+      .from(users)
+      .where(eq(users.id, ctx.auth.userId))
+      .limit(1);
+
+    let onboardingDismissed = false;
+    if (row?.onboardingDismissedRaw) {
+      try {
+        onboardingDismissed = JSON.parse(row.onboardingDismissedRaw) === true;
+      } catch {
+        onboardingDismissed = false;
+      }
+    }
 
     return {
-      passwordChangedAt: user?.passwordChangedAt ?? null,
-      idleTimeoutMinutes,
-      onboardingDismissed: onboardingSetting?.value === true,
-      activeTokenCount,
-      zoteroConnected: zoteroConnectionCount > 0,
-      researchCount,
-      anyTokenUsed: usedActiveTokenCount > 0,
+      passwordChangedAt: row?.passwordChangedAt ?? null,
+      idleTimeoutMinutes: parseIdleTimeoutSetting(row?.idleTimeoutRaw),
+      onboardingDismissed,
+      activeTokenCount: Number(row?.activeTokenCount ?? 0),
+      zoteroConnected: Number(row?.zoteroConnectionCount ?? 0) > 0,
+      researchCount: Number(row?.researchCount ?? 0),
+      anyTokenUsed: Number(row?.usedActiveTokenCount ?? 0) > 0,
     };
   }),
 

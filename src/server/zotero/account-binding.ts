@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { eq, isNotNull } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { db as rootDb } from "@/server/db";
 import { appSettings, papers, references, researches } from "@/server/db/schema";
 
@@ -37,13 +37,31 @@ export async function clearBoundZoteroUserId(executor: DbExecutor): Promise<void
   await executor.delete(appSettings).where(eq(appSettings.key, BOUND_ZOTERO_USER_SETTING_KEY));
 }
 
+export function parseBoundZoteroUserId(raw: unknown): string | null {
+  let value = raw;
+  if (typeof raw === "string") {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      value = parsed;
+    } catch {
+      value = raw;
+    }
+  }
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+}
+
+export function buildZoteroBindingMetaQuery(executor: DbExecutor) {
+  return executor
+    .select({
+      boundRaw: sql<string | null>`(SELECT ${appSettings.value} FROM ${appSettings} WHERE ${appSettings.key} = ${BOUND_ZOTERO_USER_SETTING_KEY} LIMIT 1)`,
+      hasLinkedRecords: sql<number>`CASE WHEN EXISTS (SELECT 1 FROM ${references} WHERE ${references.zoteroKey} IS NOT NULL) OR EXISTS (SELECT 1 FROM ${researches} WHERE ${researches.zoteroCollectionKey} IS NOT NULL) OR EXISTS (SELECT 1 FROM ${papers} WHERE ${papers.zoteroCollectionKey} IS NOT NULL) THEN 1 ELSE 0 END`,
+    })
+    .from(sql`(SELECT 1) AS _dual`);
+}
+
 export async function hasZoteroLinkedRecords(executor: DbExecutor): Promise<boolean> {
-  const [linkedRef, linkedResearch, linkedPaper] = await Promise.all([
-    executor.select({ id: references.id }).from(references).where(isNotNull(references.zoteroKey)).limit(1),
-    executor.select({ id: researches.id }).from(researches).where(isNotNull(researches.zoteroCollectionKey)).limit(1),
-    executor.select({ id: papers.id }).from(papers).where(isNotNull(papers.zoteroCollectionKey)).limit(1),
-  ]);
-  return linkedRef.length > 0 || linkedResearch.length > 0 || linkedPaper.length > 0;
+  const [row] = await buildZoteroBindingMetaQuery(executor);
+  return Number(row?.hasLinkedRecords ?? 0) === 1;
 }
 
 export async function assertConnectAccountAllowed(

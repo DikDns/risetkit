@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { normalizeOptionalString } from "@/lib/research/artifacts";
 import { createTRPCRouter, protectedProcedure, webOnlyProcedure } from "@/server/api/trpc";
@@ -332,34 +332,30 @@ export const advisingRouter = createTRPCRouter({
       ? and(eq(advisingNotes.researchId, input.researchId), eq(advisingNotes.paperId, input.paperId))
       : eq(advisingNotes.researchId, input.researchId);
 
-    const noteRows = await ctx.db
-      .select()
-      .from(advisingNotes)
-      .where(condition)
-      .orderBy(desc(advisingNotes.sessionDate), desc(advisingNotes.createdAt));
-
-    if (noteRows.length === 0) return [];
-
-    const noteIds = noteRows.map((row) => row.id);
-    const paperIds = Array.from(
-      new Set(noteRows.map((row) => row.paperId).filter((id): id is string => id !== null)),
-    );
-
-    const [actionRows, paperRows] = await Promise.all([
+    const [noteRows, actionRows] = await ctx.db.batch([
+      ctx.db
+        .select({
+          note: advisingNotes,
+          paperTitle: papers.title,
+        })
+        .from(advisingNotes)
+        .leftJoin(papers, eq(advisingNotes.paperId, papers.id))
+        .where(condition)
+        .orderBy(desc(advisingNotes.sessionDate), desc(advisingNotes.createdAt)),
       ctx.db
         .select()
         .from(advisingActionItems)
-        .where(inArray(advisingActionItems.advisingNoteId, noteIds))
+        .where(
+          and(
+            eq(advisingActionItems.researchId, input.researchId),
+            isNotNull(advisingActionItems.advisingNoteId),
+          ),
+        )
         .orderBy(asc(advisingActionItems.createdAt)),
-      paperIds.length > 0
-        ? ctx.db
-            .select({ id: papers.id, title: papers.title })
-            .from(papers)
-            .where(inArray(papers.id, paperIds))
-        : Promise.resolve([]),
     ]);
 
-    const paperTitleById = new Map(paperRows.map((paper) => [paper.id, paper.title]));
+    if (noteRows.length === 0) return [];
+
     const actionsByNoteId = new Map<string, ReturnType<typeof decryptActionRow>[]>();
     for (const action of actionRows) {
       if (!action.advisingNoteId) continue;
@@ -368,10 +364,10 @@ export const advisingRouter = createTRPCRouter({
       actionsByNoteId.set(action.advisingNoteId, list);
     }
 
-    return noteRows.map((row) => ({
-      ...decryptNoteRow(row),
-      paperTitle: row.paperId ? (paperTitleById.get(row.paperId) ?? null) : null,
-      actionItems: actionsByNoteId.get(row.id) ?? [],
+    return noteRows.map(({ note, paperTitle }) => ({
+      ...decryptNoteRow(note),
+      paperTitle: paperTitle ?? null,
+      actionItems: actionsByNoteId.get(note.id) ?? [],
     }));
   }),
 
@@ -551,65 +547,70 @@ export const advisingRouter = createTRPCRouter({
         )
       : eq(advisingActionItems.researchId, input.researchId);
 
-    const [rows, statusCountRows] = await Promise.all([
-      ctx.db
-        .select()
-        .from(advisingActionItems)
-        .where(whereClause)
-        .orderBy(
-          sql`CASE WHEN ${advisingActionItems.status} = 'done' THEN 1 ELSE 0 END ASC`,
-          sql`CASE WHEN ${advisingActionItems.dueDate} IS NULL THEN 1 ELSE 0 END ASC`,
-          asc(advisingActionItems.dueDate),
-          desc(advisingActionItems.createdAt),
-        ),
-      ctx.db
-        .select({
-          status: advisingActionItems.status,
-          count: sql<number>`CAST(COUNT(*) AS INTEGER)`,
-        })
-        .from(advisingActionItems)
-        .where(eq(advisingActionItems.researchId, input.researchId))
-        .groupBy(advisingActionItems.status),
-    ]);
+    const rowsQuery = ctx.db
+      .select({
+        action: advisingActionItems,
+        noteId: advisingNotes.id,
+        noteSessionDate: advisingNotes.sessionDate,
+        noteTitle: advisingNotes.title,
+      })
+      .from(advisingActionItems)
+      .leftJoin(advisingNotes, eq(advisingActionItems.advisingNoteId, advisingNotes.id))
+      .where(whereClause)
+      .orderBy(
+        sql`CASE WHEN ${advisingActionItems.status} = 'done' THEN 1 ELSE 0 END ASC`,
+        sql`CASE WHEN ${advisingActionItems.dueDate} IS NULL THEN 1 ELSE 0 END ASC`,
+        asc(advisingActionItems.dueDate),
+        desc(advisingActionItems.createdAt),
+      );
 
-    const noteIds = Array.from(
-      new Set(rows.map((row) => row.advisingNoteId).filter((id): id is string => id !== null)),
-    );
-    const noteRows =
-      noteIds.length > 0
-        ? await ctx.db
-            .select({
-              id: advisingNotes.id,
-              sessionDate: advisingNotes.sessionDate,
-              title: advisingNotes.title,
-            })
-            .from(advisingNotes)
-            .where(inArray(advisingNotes.id, noteIds))
-        : [];
-
-    const notesById = new Map(
-      noteRows.map((note) => [
-        note.id,
-        {
-          id: note.id,
-          sessionDate: note.sessionDate,
-          title: decryptString(note.title, AAD.noteTitle),
-        },
-      ]),
-    );
-
+    let rows;
     const counts = { open: 0, inProgress: 0, done: 0, openTotal: 0 };
-    for (const entry of statusCountRows) {
-      if (entry.status === "open") counts.open = entry.count;
-      if (entry.status === "in_progress") counts.inProgress = entry.count;
-      if (entry.status === "done") counts.done = entry.count;
+
+    if (filterOpenOnly) {
+      const [fetchedRows, statusCountRows] = await ctx.db.batch([
+        rowsQuery,
+        ctx.db
+          .select({
+            status: advisingActionItems.status,
+            count: sql<number>`CAST(COUNT(*) AS INTEGER)`,
+          })
+          .from(advisingActionItems)
+          .where(eq(advisingActionItems.researchId, input.researchId))
+          .groupBy(advisingActionItems.status),
+      ]);
+      rows = fetchedRows;
+      for (const entry of statusCountRows) {
+        if (entry.status === "open") counts.open = entry.count;
+        if (entry.status === "in_progress") counts.inProgress = entry.count;
+        if (entry.status === "done") counts.done = entry.count;
+      }
+    } else {
+      rows = await rowsQuery;
+      for (const entry of rows) {
+        if (entry.action.status === "open") counts.open += 1;
+        else if (entry.action.status === "in_progress") counts.inProgress += 1;
+        else if (entry.action.status === "done") counts.done += 1;
+      }
     }
     counts.openTotal = counts.open + counts.inProgress;
 
-    const items = rows.map((row) => ({
-      ...decryptActionRow(row),
-      note: row.advisingNoteId ? (notesById.get(row.advisingNoteId) ?? null) : null,
-    }));
+    const decryptedNoteTitleCache = new Map<string, string>();
+    const items = rows.map(({ action, noteId, noteSessionDate, noteTitle }) => {
+      let note: { id: string; sessionDate: string; title: string } | null = null;
+      if (noteId && noteSessionDate && noteTitle !== null) {
+        let decryptedTitle = decryptedNoteTitleCache.get(noteId);
+        if (decryptedTitle === undefined) {
+          decryptedTitle = decryptString(noteTitle, AAD.noteTitle);
+          decryptedNoteTitleCache.set(noteId, decryptedTitle);
+        }
+        note = { id: noteId, sessionDate: noteSessionDate, title: decryptedTitle };
+      }
+      return {
+        ...decryptActionRow(action),
+        note,
+      };
+    });
 
     return { items, counts };
   }),
