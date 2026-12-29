@@ -413,18 +413,53 @@ export function createReferenceRouter(options: ReferenceRouterOptions = {}) {
   listLibrary: protectedProcedure.input(listLibraryInputSchema).query(async ({ ctx, input }) => {
     const searchCondition = buildReferenceSearchCondition(input.search);
     const facetCondition = buildLibraryFacetCondition(input.facet);
+    const whereConditions = [searchCondition, facetCondition].filter((c): c is SQL => c !== undefined);
+    const listWhere = whereConditions.length > 0 ? and(...whereConditions) : undefined;
 
-    const [countsRow] = await ctx.db
-      .select({
-        all: sql<number>`COUNT(*)`,
-        modified: sql<number>`COALESCE(SUM(CASE WHEN ${references.locallyModifiedAt} IS NOT NULL THEN 1 ELSE 0 END), 0)`,
-        trashed: sql<number>`COALESCE(SUM(CASE WHEN ${references.zoteroDeleted} = 1 THEN 1 ELSE 0 END), 0)`,
-        local_only: sql<number>`COALESCE(SUM(CASE WHEN ${references.zoteroKey} IS NULL THEN 1 ELSE 0 END), 0)`,
-        has_pdf: sql<number>`COALESCE(SUM(CASE WHEN ${references.localPdfPath} IS NOT NULL THEN 1 ELSE 0 END), 0)`,
-        unlinked: sql<number>`COALESCE(SUM(CASE WHEN NOT EXISTS (SELECT 1 FROM "paper_references" WHERE "paper_references"."reference_id" = "references"."id") THEN 1 ELSE 0 END), 0)`,
-      })
-      .from(references)
-      .where(searchCondition);
+    const [[countsRow], rows] = await ctx.db.batch([
+      ctx.db
+        .select({
+          all: sql<number>`COUNT(*)`,
+          modified: sql<number>`COALESCE(SUM(CASE WHEN ${references.locallyModifiedAt} IS NOT NULL THEN 1 ELSE 0 END), 0)`,
+          trashed: sql<number>`COALESCE(SUM(CASE WHEN ${references.zoteroDeleted} = 1 THEN 1 ELSE 0 END), 0)`,
+          local_only: sql<number>`COALESCE(SUM(CASE WHEN ${references.zoteroKey} IS NULL THEN 1 ELSE 0 END), 0)`,
+          has_pdf: sql<number>`COALESCE(SUM(CASE WHEN ${references.localPdfPath} IS NOT NULL THEN 1 ELSE 0 END), 0)`,
+          unlinked: sql<number>`COALESCE(SUM(CASE WHEN NOT EXISTS (SELECT 1 FROM "paper_references" WHERE "paper_references"."reference_id" = "references"."id") THEN 1 ELSE 0 END), 0)`,
+        })
+        .from(references)
+        .where(searchCondition),
+      ctx.db
+        .select({
+          id: references.id,
+          zoteroKey: references.zoteroKey,
+          zoteroUrl: references.zoteroUrl,
+          zoteroVersion: references.zoteroVersion,
+          zoteroCollectionKeys: references.zoteroCollectionKeys,
+          itemType: references.itemType,
+          title: references.title,
+          authors: references.authors,
+          year: references.year,
+          venue: references.venue,
+          volume: references.volume,
+          issue: references.issue,
+          pages: references.pages,
+          doi: references.doi,
+          url: references.url,
+          tags: references.tags,
+          localPdfPath: references.localPdfPath,
+          locallyModifiedAt: references.locallyModifiedAt,
+          zoteroDeleted: references.zoteroDeleted,
+          lastSyncedAt: references.lastSyncedAt,
+          createdAt: references.createdAt,
+          updatedAt: references.updatedAt,
+          linkedPaperCount: sql<number>`(SELECT COUNT(*) FROM "paper_references" WHERE "paper_references"."reference_id" = "references"."id")`,
+        })
+        .from(references)
+        .where(listWhere)
+        .orderBy(desc(references.updatedAt), asc(references.id))
+        .limit(input.limit)
+        .offset(input.offset),
+    ]);
 
     const facets = {
       all: Number(countsRow?.all ?? 0),
@@ -434,41 +469,6 @@ export function createReferenceRouter(options: ReferenceRouterOptions = {}) {
       has_pdf: Number(countsRow?.has_pdf ?? 0),
       unlinked: Number(countsRow?.unlinked ?? 0),
     };
-
-    const whereConditions = [searchCondition, facetCondition].filter((c): c is SQL => c !== undefined);
-    const listWhere = whereConditions.length > 0 ? and(...whereConditions) : undefined;
-
-    const rows = await ctx.db
-      .select({
-        id: references.id,
-        zoteroKey: references.zoteroKey,
-        zoteroUrl: references.zoteroUrl,
-        zoteroVersion: references.zoteroVersion,
-        zoteroCollectionKeys: references.zoteroCollectionKeys,
-        itemType: references.itemType,
-        title: references.title,
-        authors: references.authors,
-        year: references.year,
-        venue: references.venue,
-        volume: references.volume,
-        issue: references.issue,
-        pages: references.pages,
-        doi: references.doi,
-        url: references.url,
-        tags: references.tags,
-        localPdfPath: references.localPdfPath,
-        locallyModifiedAt: references.locallyModifiedAt,
-        zoteroDeleted: references.zoteroDeleted,
-        lastSyncedAt: references.lastSyncedAt,
-        createdAt: references.createdAt,
-        updatedAt: references.updatedAt,
-        linkedPaperCount: sql<number>`(SELECT COUNT(*) FROM "paper_references" WHERE "paper_references"."reference_id" = "references"."id")`,
-      })
-      .from(references)
-      .where(listWhere)
-      .orderBy(desc(references.updatedAt), asc(references.id))
-      .limit(input.limit)
-      .offset(input.offset);
 
     const items = rows.map((row) => ({
       ...row,
@@ -701,16 +701,6 @@ export function createReferenceRouter(options: ReferenceRouterOptions = {}) {
   }),
 
   listForPaper: protectedProcedure.input(listForPaperInputSchema).query(async ({ ctx, input }) => {
-    const [paper] = await ctx.db
-      .select({ id: papers.id })
-      .from(papers)
-      .where(eq(papers.id, input.paperId))
-      .limit(1);
-
-    if (!paper) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "Paper not found." });
-    }
-
     const conditions: SQL[] = [eq(paperReferences.paperId, input.paperId)];
     if (input.sotaFilter === "in_sota") {
       conditions.push(eq(paperReferences.inSotaTable, true));
@@ -736,38 +726,49 @@ export function createReferenceRouter(options: ReferenceRouterOptions = {}) {
       conditions.push(searchCondition);
     }
 
-    const rows = await ctx.db
-      .select({
-        paperRef: paperReferences,
-        reference: {
-          id: references.id,
-          zoteroKey: references.zoteroKey,
-          zoteroUrl: references.zoteroUrl,
-          zoteroVersion: references.zoteroVersion,
-          zoteroCollectionKeys: references.zoteroCollectionKeys,
-          itemType: references.itemType,
-          title: references.title,
-          authors: references.authors,
-          year: references.year,
-          venue: references.venue,
-          volume: references.volume,
-          issue: references.issue,
-          pages: references.pages,
-          doi: references.doi,
-          url: references.url,
-          tags: references.tags,
-          localPdfPath: references.localPdfPath,
-          locallyModifiedAt: references.locallyModifiedAt,
-          zoteroDeleted: references.zoteroDeleted,
-          lastSyncedAt: references.lastSyncedAt,
-          createdAt: references.createdAt,
-          updatedAt: references.updatedAt,
-        },
-      })
-      .from(paperReferences)
-      .innerJoin(references, eq(paperReferences.referenceId, references.id))
-      .where(and(...conditions))
-      .orderBy(asc(paperReferences.sotaOrder), asc(paperReferences.createdAt), asc(paperReferences.id));
+    const [[paper], rows] = await ctx.db.batch([
+      ctx.db
+        .select({ id: papers.id })
+        .from(papers)
+        .where(eq(papers.id, input.paperId))
+        .limit(1),
+      ctx.db
+        .select({
+          paperRef: paperReferences,
+          reference: {
+            id: references.id,
+            zoteroKey: references.zoteroKey,
+            zoteroUrl: references.zoteroUrl,
+            zoteroVersion: references.zoteroVersion,
+            zoteroCollectionKeys: references.zoteroCollectionKeys,
+            itemType: references.itemType,
+            title: references.title,
+            authors: references.authors,
+            year: references.year,
+            venue: references.venue,
+            volume: references.volume,
+            issue: references.issue,
+            pages: references.pages,
+            doi: references.doi,
+            url: references.url,
+            tags: references.tags,
+            localPdfPath: references.localPdfPath,
+            locallyModifiedAt: references.locallyModifiedAt,
+            zoteroDeleted: references.zoteroDeleted,
+            lastSyncedAt: references.lastSyncedAt,
+            createdAt: references.createdAt,
+            updatedAt: references.updatedAt,
+          },
+        })
+        .from(paperReferences)
+        .innerJoin(references, eq(paperReferences.referenceId, references.id))
+        .where(and(...conditions))
+        .orderBy(asc(paperReferences.sotaOrder), asc(paperReferences.createdAt), asc(paperReferences.id)),
+    ]);
+
+    if (!paper) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Paper not found." });
+    }
 
     return rows.map(({ paperRef, reference }) => ({
       ...decryptPaperRef(paperRef),

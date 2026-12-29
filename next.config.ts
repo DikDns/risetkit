@@ -6,5 +6,11 @@ export default async function config(phase: string): Promise<NextConfig> {
     await import("./src/env.js");
   }
 
-  return { agentRules: false };
+  return {
+    agentRules: false,
+    poweredByHeader: false,
+    experimental: {
+      optimizePackageImports: ["lucide-react", "radix-ui"],
+    },
+  };
 }

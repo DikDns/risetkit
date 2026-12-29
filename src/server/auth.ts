@@ -1,7 +1,8 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { and, eq, isNull, lt, or } from "drizzle-orm";
+import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { db } from "@/server/db";
 import { apiTokens, appSettings, users } from "@/server/db/schema";
 import { SESSION_COOKIE, verifySessionToken, type SessionToken } from "@/server/session-token";
@@ -34,42 +35,91 @@ async function touchApiTokenLastUsed(tokenId: string, lastUsedAt: Date | null) {
     ));
 }
 
+export type ValidatedWebSession = {
+  userId: string;
+  email: string;
+  sv: number;
+  lastActivity: number;
+  idleTimeoutMinutes: number;
+};
+
+export function parseIdleTimeoutSetting(raw: unknown): number {
+  let value = raw;
+  if (typeof raw === "string") {
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      return DEFAULT_IDLE_TIMEOUT_MINUTES;
+    }
+  }
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : DEFAULT_IDLE_TIMEOUT_MINUTES;
+}
+
 export async function getIdleTimeoutMinutes() {
   const [setting] = await db
     .select({ value: appSettings.value })
     .from(appSettings)
     .where(eq(appSettings.key, "idleTimeoutMinutes"))
     .limit(1);
-  const value = setting?.value;
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0
-    ? value
-    : DEFAULT_IDLE_TIMEOUT_MINUTES;
+  return parseIdleTimeoutSetting(setting?.value);
 }
 
-export async function validateWebSession(token: SessionToken | null) {
-  if (!token) return null;
-  const { userId, email, sv, lastActivity } = token;
-  const [user] = await db
-    .select({ sessionVersion: users.sessionVersion })
+export function buildWebSessionCheckQuery(userId: string) {
+  return db
+    .select({
+      sessionVersion: users.sessionVersion,
+      idleTimeoutRaw: sql<string | null>`(SELECT ${appSettings.value} FROM ${appSettings} WHERE ${appSettings.key} = 'idleTimeoutMinutes' LIMIT 1)`,
+    })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
-  if (user?.sessionVersion !== sv) return null;
+}
 
-  const idleTimeoutMinutes = await getIdleTimeoutMinutes();
+export function resolveValidatedWebSession(
+  token: SessionToken,
+  row: { sessionVersion: number; idleTimeoutRaw: string | null } | undefined,
+): ValidatedWebSession | null {
+  if (row?.sessionVersion !== token.sv) return null;
+  const idleTimeoutMinutes = parseIdleTimeoutSetting(row.idleTimeoutRaw);
   if (isSessionExpired(token, idleTimeoutMinutes, Date.now())) {
     return null;
   }
-  return { userId, email, sv, lastActivity, idleTimeoutMinutes };
+  return {
+    userId: token.userId,
+    email: token.email,
+    sv: token.sv,
+    lastActivity: token.lastActivity,
+    idleTimeoutMinutes,
+  };
 }
 
-export async function requireWebSession() {
+export async function validateWebSession(token: SessionToken | null): Promise<ValidatedWebSession | null> {
+  if (!token) return null;
+  const [row] = await buildWebSessionCheckQuery(token.userId);
+  return resolveValidatedWebSession(token, row);
+}
+
+export const getVerifiedSessionToken = cache(async (): Promise<{ hasCookie: boolean; token: SessionToken | null }> => {
   const cookie = (await cookies()).get(SESSION_COOKIE);
-  if (!cookie) redirect(LOGIN_PATH);
-  const session = await validateWebSession(await verifySessionToken(cookie.value));
+  if (!cookie) return { hasCookie: false, token: null };
+  return { hasCookie: true, token: await verifySessionToken(cookie.value) };
+});
+
+export async function requireVerifiedSessionToken(): Promise<SessionToken> {
+  const { hasCookie, token } = await getVerifiedSessionToken();
+  if (!hasCookie) redirect(LOGIN_PATH);
+  if (!token) redirect(LOCKED_LOGIN_PATH);
+  return token;
+}
+
+export const requireWebSession = cache(async (): Promise<ValidatedWebSession> => {
+  const token = await requireVerifiedSessionToken();
+  const session = await validateWebSession(token);
   if (!session) redirect(LOCKED_LOGIN_PATH);
   return session;
-}
+});
 
 export async function authenticateApiToken(authorization: string) {
   const rawToken = BEARER_API_TOKEN_PATTERN.exec(authorization)?.[1];

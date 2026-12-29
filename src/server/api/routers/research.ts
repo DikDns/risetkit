@@ -458,22 +458,23 @@ async function loadBundleOpenActions(executor: DbExecutor, researchId: string) {
 export const researchRouter = createTRPCRouter({
   list: protectedProcedure.input(listResearchInputSchema).query(async ({ ctx, input }) => {
     const allRows = await ctx.db
-      .select()
+      .select({
+        research: researches,
+        paperCount: sql<number>`CAST((SELECT COUNT(*) FROM "papers" WHERE "papers"."research_id" = "researches"."id") AS INTEGER)`,
+        openActionCount: sql<number>`CAST((SELECT COUNT(*) FROM "advising_action_items" WHERE "advising_action_items"."research_id" = "researches"."id" AND "advising_action_items"."status" != 'done') AS INTEGER)`,
+      })
       .from(researches)
       .orderBy(desc(researches.isPrimaryFocus), desc(researches.updatedAt), desc(researches.createdAt));
 
-    const statusCounts = buildStatusCounts(allRows);
+    const statusCounts = buildStatusCounts(allRows.map((entry) => entry.research));
     const filtered = allRows.filter(
-      (row) => (input.status === "all" || row.status === input.status) && matchesSearch(row, input.search),
+      ({ research }) =>
+        (input.status === "all" || research.status === input.status) &&
+        matchesSearch(research, input.search),
     );
 
-    const { paperCounts, openActionCounts } = await loadCountsByResearch(
-      ctx.db,
-      filtered.map((row) => row.id),
-    );
-
-    const items = filtered.map((row) => {
-      const decrypted = decryptResearchRow(row);
+    const items = filtered.map(({ research, paperCount, openActionCount }) => {
+      const decrypted = decryptResearchRow(research);
       return {
         id: decrypted.id,
         slug: decrypted.slug,
@@ -488,8 +489,8 @@ export const researchRouter = createTRPCRouter({
         zoteroCollectionKey: decrypted.zoteroCollectionKey,
         zoteroCollectionName: decrypted.zoteroCollectionName,
         artifactCount: decrypted.artifacts.length,
-        paperCount: paperCounts.get(row.id) ?? 0,
-        openActionCount: openActionCounts.get(row.id) ?? 0,
+        paperCount: Number(paperCount),
+        openActionCount: Number(openActionCount),
         createdAt: decrypted.createdAt,
         updatedAt: decrypted.updatedAt,
       };
@@ -501,22 +502,25 @@ export const researchRouter = createTRPCRouter({
   getBySlug: protectedProcedure
     .input(z.object({ slug: researchSlugSchema }))
     .query(async ({ ctx, input }) => {
-      const [row] = await ctx.db
-        .select()
+      const [entry] = await ctx.db
+        .select({
+          research: researches,
+          paperCount: sql<number>`CAST((SELECT COUNT(*) FROM "papers" WHERE "papers"."research_id" = "researches"."id") AS INTEGER)`,
+          openActionCount: sql<number>`CAST((SELECT COUNT(*) FROM "advising_action_items" WHERE "advising_action_items"."research_id" = "researches"."id" AND "advising_action_items"."status" != 'done') AS INTEGER)`,
+        })
         .from(researches)
         .where(eq(researches.slug, input.slug))
         .limit(1);
-      if (!row) {
+      if (!entry) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Research project not found." });
       }
 
-      const decrypted = decryptResearchRow(row);
-      const { paperCounts, openActionCounts } = await loadCountsByResearch(ctx.db, [row.id]);
+      const decrypted = decryptResearchRow(entry.research);
       return {
         ...decrypted,
         artifactCount: decrypted.artifacts.length,
-        paperCount: paperCounts.get(row.id) ?? 0,
-        openActionCount: openActionCounts.get(row.id) ?? 0,
+        paperCount: Number(entry.paperCount),
+        openActionCount: Number(entry.openActionCount),
       };
     }),
 

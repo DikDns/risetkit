@@ -9,9 +9,11 @@ import { paperReferences, papers, references, zoteroConnections, zoteroSyncState
 import {
   assertConnectAccountAllowed,
   assertConnectionMatchesBinding,
+  buildZoteroBindingMetaQuery,
   clearBoundZoteroUserId,
   getBoundZoteroUserId,
   hasZoteroLinkedRecords,
+  parseBoundZoteroUserId,
   setBoundZoteroUserId,
 } from "@/server/zotero/account-binding";
 import {
@@ -163,7 +165,7 @@ export function createZoteroRouter(options: ZoteroRouterOptions = {}) {
 
   return createTRPCRouter({
     status: protectedProcedure.query(async ({ ctx }) => {
-      const [connectionRows, boundZoteroUserId, hasLinkedRecords] = await Promise.all([
+      const [connectionRows, metaRows] = await ctx.db.batch([
         ctx.db
           .select({
             authMethod: zoteroConnections.authMethod,
@@ -176,11 +178,11 @@ export function createZoteroRouter(options: ZoteroRouterOptions = {}) {
           .from(zoteroConnections)
           .where(eq(zoteroConnections.userId, ctx.auth.userId))
           .limit(1),
-        getBoundZoteroUserId(ctx.db),
-        hasZoteroLinkedRecords(ctx.db),
+        buildZoteroBindingMetaQuery(ctx.db),
       ]);
 
       const connection = connectionRows[0] ?? null;
+      const meta = metaRows[0];
       return {
         connected: connection !== null,
         authMethod: connection?.authMethod ?? null,
@@ -189,8 +191,8 @@ export function createZoteroRouter(options: ZoteroRouterOptions = {}) {
         keyLast4: connection?.keyLast4 ?? null,
         lastVerifiedAt: connection?.lastVerifiedAt ?? null,
         updatedAt: connection?.updatedAt ?? null,
-        boundZoteroUserId,
-        hasLinkedRecords,
+        boundZoteroUserId: parseBoundZoteroUserId(meta?.boundRaw),
+        hasLinkedRecords: Number(meta?.hasLinkedRecords ?? 0) === 1,
       };
     }),
 

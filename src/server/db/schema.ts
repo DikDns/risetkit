@@ -44,7 +44,9 @@ export const papers = sqliteTable("papers", {
   proposedRow: text("proposed_row"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-});
+}, (table) => [
+  index("papers_research_id_idx").on(table.researchId),
+]);
 
 type Author = { firstName?: string; lastName: string; creatorType?: string };
 
@@ -72,7 +74,10 @@ export const references = sqliteTable("references", {
   lastSyncedAt: timestamp("last_synced_at"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-}, (table) => [index("references_doi_idx").on(table.doi)]);
+}, (table) => [
+  index("references_doi_idx").on(table.doi),
+  index("references_updated_at_idx").on(table.updatedAt),
+]);
 
 export const paperReferences = sqliteTable("paper_references", {
   id: id(),
@@ -87,7 +92,10 @@ export const paperReferences = sqliteTable("paper_references", {
   relevanceNotes: text("relevance_notes").notNull(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-}, (table) => [uniqueIndex("paper_references_pair_unique").on(table.paperId, table.referenceId)]);
+}, (table) => [
+  uniqueIndex("paper_references_pair_unique").on(table.paperId, table.referenceId),
+  index("paper_references_reference_id_idx").on(table.referenceId),
+]);
 
 export const advisingNotes = sqliteTable("advising_notes", {
   id: id(),
@@ -103,7 +111,9 @@ export const advisingNotes = sqliteTable("advising_notes", {
   clientRequestId: text("client_request_id").unique(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-});
+}, (table) => [
+  index("advising_notes_research_id_idx").on(table.researchId),
+]);
 
 export const advisingActionItems = sqliteTable("advising_action_items", {
   id: id(),
@@ -117,7 +127,10 @@ export const advisingActionItems = sqliteTable("advising_action_items", {
   actorLabel: text("actor_label"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-});
+}, (table) => [
+  index("advising_action_items_research_id_idx").on(table.researchId),
+  index("advising_action_items_note_id_idx").on(table.advisingNoteId),
+]);
 
 export const users = sqliteTable("users", {
   id: id(),
@@ -159,7 +172,9 @@ export const apiTokens = sqliteTable("api_tokens", {
   lastUsedAt: timestamp("last_used_at"),
   revokedAt: timestamp("revoked_at"),
   createdAt: createdAt(),
-});
+}, (table) => [
+  index("api_tokens_user_id_idx").on(table.userId),
+]);
 
 export const loginAttempts = sqliteTable("login_attempts", {
   ipHash: text("ip_hash").primaryKey().notNull(),

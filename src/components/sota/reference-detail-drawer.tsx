@@ -321,7 +321,7 @@ export function ReferenceDetailDrawer({
   onRequestUnlink,
 }: ReferenceDetailDrawerProps) {
   const [sectionInput, setSectionInput] = useState("");
-  const [relevanceDraft, setRelevanceDraft] = useState("");
+  const [relevanceDraft, setRelevanceDraft] = useState(paperRef?.relevanceNotes ?? "");
   const [relevanceSaving, setRelevanceSaving] = useState(false);
   const [relevanceSaved, setRelevanceSaved] = useState(false);
   const [metaSaving, setMetaSaving] = useState(false);

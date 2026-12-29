@@ -1,8 +1,10 @@
 "use client";
 
 import { TRPCClientError } from "@trpc/client";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, LockKeyhole } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { safeNextPath } from "@/components/session/lock";
 import { api } from "@/trpc/client";
 
 const INPUT_CLASS =
@@ -31,7 +33,18 @@ function resolveSignInError(cause: unknown): { message: string; retryAfterSecond
   return { message: "Couldn’t sign in. Try again." };
 }
 
-export function SignInForm({ next }: { next: string }) {
+export function SignInForm({ readQueryParams = false }: { readQueryParams?: boolean }) {
+  return readQueryParams ? <SignInFormWithQuery /> : <SignInFormInner locked={false} next="/dashboard" />;
+}
+
+function SignInFormWithQuery() {
+  const searchParams = useSearchParams();
+  const locked = searchParams.get("locked") === "1";
+  const next = safeNextPath(searchParams.get("next") ?? undefined);
+  return <SignInFormInner locked={locked} next={next} />;
+}
+
+function SignInFormInner({ locked, next }: { locked: boolean; next: string }) {
   const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -80,7 +93,22 @@ export function SignInForm({ next }: { next: string }) {
   const passwordLabel = showPassword ? "Hide password" : "Show password";
 
   return (
-    <form className="mt-5 flex flex-col gap-4" onSubmit={signIn} aria-busy={pending}>
+    <>
+      {locked && (
+        <div
+          role="status"
+          className="mt-5 flex items-start gap-2.5 rounded border border-accent-border bg-accent-wash px-3 py-2.5 text-[12.5px]/[1.45] text-text-primary"
+        >
+          <LockKeyhole
+            aria-hidden="true"
+            className="mt-0.5 shrink-0 text-accent-primary"
+            size={14}
+            strokeWidth={1.75}
+          />
+          <p>Workspace locked. Sign in to resume your session.</p>
+        </div>
+      )}
+      <form className="mt-5 flex flex-col gap-4" onSubmit={signIn} aria-busy={pending}>
       {error && (
         <p
           id="sign-in-error"
@@ -145,5 +173,6 @@ export function SignInForm({ next }: { next: string }) {
         )}
       </button>
     </form>
+    </>
   );
 }

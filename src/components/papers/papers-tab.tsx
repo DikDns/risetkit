@@ -24,25 +24,49 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { formatOpenProviderLabel, toSafeExternalUrl } from "@/lib/provider-label";
 import { api } from "@/trpc/client";
 
-type PaperListItem = Awaited<ReturnType<typeof api.paper.list.query>>[number];
+export type PaperListItem = Awaited<ReturnType<typeof api.paper.list.query>>[number];
 
 export type PapersTabProps = {
   researchId: string;
   researchSlug: string;
   defaultZoteroCollectionName?: string | null;
+  initialPapers?: readonly PaperListItem[];
+  onPapersChange?: (papers: readonly PaperListItem[] | undefined) => void;
 };
 
 export function PapersTab({
   researchId,
   researchSlug,
   defaultZoteroCollectionName,
+  initialPapers,
+  onPapersChange,
 }: PapersTabProps) {
-  const [papers, setPapers] = useState<PaperListItem[]>([]);
-  const [loadedKey, setLoadedKey] = useState("");
-  const [manualLoading, setManualLoading] = useState(false);
-  const [error, setError] = useState("");
+  const initialKey = `${researchId}:all:all`;
   const [typeFilter, setTypeFilter] = useState<PaperType | "all">("all");
   const [statusFilter, setStatusFilter] = useState<PaperStatus | "all">("all");
+  const [papers, setPapers] = useState<PaperListItem[]>(() =>
+    initialPapers ? [...initialPapers] : [],
+  );
+  const [loadedKey, setLoadedKey] = useState(() => (initialPapers ? initialKey : ""));
+  const [prevInitial, setPrevInitial] = useState({ researchId, initialPapers });
+  if (
+    prevInitial.researchId !== researchId ||
+    prevInitial.initialPapers !== initialPapers
+  ) {
+    const researchChanged = prevInitial.researchId !== researchId;
+    setPrevInitial({ researchId, initialPapers });
+    if (researchChanged) {
+      setTypeFilter("all");
+      setStatusFilter("all");
+      setPapers(initialPapers ? [...initialPapers] : []);
+      setLoadedKey(initialPapers ? initialKey : "");
+    } else if (initialPapers && typeFilter === "all" && statusFilter === "all") {
+      setPapers([...initialPapers]);
+      setLoadedKey(initialKey);
+    }
+  }
+  const [manualLoading, setManualLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingPaper, setEditingPaper] = useState<EditablePaperSummary | null>(null);
@@ -55,6 +79,7 @@ export function PapersTab({
   const loadPapers = useCallback(async () => {
     setManualLoading(true);
     setError("");
+    const isUnfiltered = typeFilter === "all" && statusFilter === "all";
     try {
       const items = await api.paper.list.query({
         researchId,
@@ -63,16 +88,19 @@ export function PapersTab({
       });
       setPapers(items);
       setLoadedKey(`${researchId}:${typeFilter}:${statusFilter}`);
+      onPapersChange?.(isUnfiltered ? items : undefined);
     } catch (cause) {
       setError(extractErrorMessage(cause, "Could not load papers."));
     } finally {
       setManualLoading(false);
     }
-  }, [researchId, statusFilter, typeFilter]);
+  }, [onPapersChange, researchId, statusFilter, typeFilter]);
 
   useEffect(() => {
-    let active = true;
     const key = `${researchId}:${typeFilter}:${statusFilter}`;
+    if (loadedKey === key) return;
+    let active = true;
+    const isUnfiltered = typeFilter === "all" && statusFilter === "all";
     void api.paper.list
       .query({
         researchId,
@@ -84,6 +112,9 @@ export function PapersTab({
         setPapers(items);
         setError("");
         setLoadedKey(key);
+        if (isUnfiltered) {
+          onPapersChange?.(items);
+        }
       })
       .catch((cause: unknown) => {
         if (!active) return;
@@ -93,7 +124,7 @@ export function PapersTab({
     return () => {
       active = false;
     };
-  }, [researchId, statusFilter, typeFilter]);
+  }, [loadedKey, onPapersChange, researchId, statusFilter, typeFilter]);
 
   function openCreateModal() {
     setEditingPaper(null);
