@@ -1,14 +1,10 @@
 import { LockKeyhole } from "lucide-react";
+import { Suspense } from "react";
 import { Brand } from "@/components/brand/brand-mark";
 import { ThemeToggle } from "@/components/preferences";
-import { safeNextPath } from "@/components/session/lock";
 import { SignInForm } from "@/app/login/sign-in-form";
 
-type SearchParams = Promise<{ locked?: string | string[]; next?: string | string[] }>;
-
-export default async function LoginPage({ searchParams }: { searchParams: SearchParams }) {
-  const { locked, next } = await searchParams;
-
+export default function LoginPage() {
   return (
     <div className="grid min-h-dvh bg-bg-workplane lg:grid-cols-[minmax(0,1fr)_440px]">
       <section className="flex flex-col justify-between border-b border-border-rule bg-bg-frame px-6 py-8 sm:px-10 lg:border-r lg:border-b-0 lg:px-12 lg:py-10">
@@ -54,22 +50,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
             Enter your owner credentials to unlock the workspace.
           </p>
 
-          {locked === "1" && (
-            <div
-              role="status"
-              className="mt-5 flex items-start gap-2.5 rounded border border-accent-border bg-accent-wash px-3 py-2.5 text-[12.5px]/[1.45] text-text-primary"
-            >
-              <LockKeyhole
-                aria-hidden="true"
-                className="mt-0.5 shrink-0 text-accent-primary"
-                size={14}
-                strokeWidth={1.75}
-              />
-              <p>Workspace locked. Sign in to resume your session.</p>
-            </div>
-          )}
-
-          <SignInForm next={safeNextPath(typeof next === "string" ? next : undefined)} />
+          <Suspense fallback={<SignInForm />}>
+            <SignInForm readQueryParams />
+          </Suspense>
         </section>
       </main>
     </div>

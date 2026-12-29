@@ -8,6 +8,10 @@ export const client = createClient({
   authToken: env.TURSO_AUTH_TOKEN,
 });
 
-await client.execute("PRAGMA foreign_keys = ON");
+// Remote Turso enables foreign keys natively and HTTP streams are stateless;
+// skip the wasted cold-start network round-trip for remote libsql:// URLs.
+if (env.TURSO_DATABASE_URL.startsWith("file:")) {
+  await client.execute("PRAGMA foreign_keys = ON");
+}
 
 export const db = drizzle(client, { schema });

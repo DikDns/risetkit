@@ -1,24 +1,42 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useSyncExternalStore, type ReactNode } from "react";
 
 type Theme = "dark" | "light";
 const ThemeContext = createContext<{ theme: Theme; setTheme: (theme: Theme) => void } | null>(null);
+const themeListeners = new Set<() => void>();
+
+function subscribeTheme(listener: () => void) {
+  themeListeners.add(listener);
+  return () => {
+    themeListeners.delete(listener);
+  };
+}
+
+function getClientThemeSnapshot(): Theme {
+  return document.documentElement.classList.contains("light") ? "light" : "dark";
+}
 
 export function writePreference(name: "risetkit_theme" | "risetkit_sidebar", value: string) {
   const secure = location.protocol === "https:" ? "; Secure" : "";
   document.cookie = `${name}=${value}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
 }
 
-export function ThemeProvider({ initialTheme, children }: { initialTheme: Theme; children: ReactNode }) {
-  const [theme, setTheme] = useState(initialTheme);
+export function ThemeProvider({ initialTheme = "dark", children }: { initialTheme?: Theme; children: ReactNode }) {
+  const theme = useSyncExternalStore(
+    subscribeTheme,
+    getClientThemeSnapshot,
+    () => initialTheme,
+  );
 
-  function applyTheme(value: Theme) {
+  const applyTheme = useCallback((value: Theme) => {
     document.documentElement.classList.toggle("light", value === "light");
     document.documentElement.classList.toggle("dark", value === "dark");
     writePreference("risetkit_theme", value);
-    setTheme(value);
-  }
+    for (const listener of themeListeners) {
+      listener();
+    }
+  }, []);
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme: applyTheme }}>
