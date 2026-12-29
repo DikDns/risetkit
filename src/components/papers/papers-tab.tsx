@@ -24,21 +24,39 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { formatOpenProviderLabel, toSafeExternalUrl } from "@/lib/provider-label";
 import { api } from "@/trpc/client";
 
-type PaperListItem = Awaited<ReturnType<typeof api.paper.list.query>>[number];
+export type PaperListItem = Awaited<ReturnType<typeof api.paper.list.query>>[number];
 
 export type PapersTabProps = {
   researchId: string;
   researchSlug: string;
   defaultZoteroCollectionName?: string | null;
+  initialPapers?: readonly PaperListItem[];
 };
 
 export function PapersTab({
   researchId,
   researchSlug,
   defaultZoteroCollectionName,
+  initialPapers,
 }: PapersTabProps) {
-  const [papers, setPapers] = useState<PaperListItem[]>([]);
-  const [loadedKey, setLoadedKey] = useState("");
+  const initialKey = `${researchId}:all:all`;
+  const [papers, setPapers] = useState<PaperListItem[]>(() =>
+    initialPapers ? [...initialPapers] : [],
+  );
+  const [loadedKey, setLoadedKey] = useState(() => (initialPapers ? initialKey : ""));
+  const [prevInitial, setPrevInitial] = useState({ researchId, initialPapers });
+  if (
+    prevInitial.researchId !== researchId ||
+    prevInitial.initialPapers !== initialPapers
+  ) {
+    setPrevInitial({ researchId, initialPapers });
+    if (initialPapers) {
+      setPapers([...initialPapers]);
+      setLoadedKey(initialKey);
+    } else {
+      setLoadedKey("");
+    }
+  }
   const [manualLoading, setManualLoading] = useState(false);
   const [error, setError] = useState("");
   const [typeFilter, setTypeFilter] = useState<PaperType | "all">("all");
@@ -71,8 +89,9 @@ export function PapersTab({
   }, [researchId, statusFilter, typeFilter]);
 
   useEffect(() => {
-    let active = true;
     const key = `${researchId}:${typeFilter}:${statusFilter}`;
+    if (loadedKey === key) return;
+    let active = true;
     void api.paper.list
       .query({
         researchId,
@@ -93,7 +112,7 @@ export function PapersTab({
     return () => {
       active = false;
     };
-  }, [researchId, statusFilter, typeFilter]);
+  }, [loadedKey, researchId, statusFilter, typeFilter]);
 
   function openCreateModal() {
     setEditingPaper(null);

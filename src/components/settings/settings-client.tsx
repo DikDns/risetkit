@@ -1,6 +1,7 @@
 "use client";
 
 import { Clock, LockKeyhole, LogOut, ShieldCheck } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
@@ -10,13 +11,17 @@ import { useIdleLock } from "@/components/session/idle-lock-provider";
 import { AgentSetupSection } from "@/components/settings/agent-setup-section";
 import { ApiTokensCard, type ApiTokenItem } from "@/components/settings/api-tokens-card";
 import { AuditLogCard, type AuditLogItem } from "@/components/settings/audit-log-card";
-import { ChangePasswordModal } from "@/components/settings/change-password-modal";
 import { ZoteroSection } from "@/components/settings/zotero-section";
 import { formatTimestamp, type ZoteroStatusData } from "@/components/sota/sota-types";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { StatusPill } from "@/components/ui/status-pill";
 import { api } from "@/trpc/client";
+
+const ChangePasswordModal = dynamic(
+  () => import("@/components/settings/change-password-modal").then((m) => m.ChangePasswordModal),
+  { ssr: false },
+);
 
 type SettingsOverview = Awaited<ReturnType<typeof api.security.getOverview.query>>;
 
@@ -269,14 +274,16 @@ export function SettingsClient({
         </div>
       </div>
 
-      <ChangePasswordModal
-        open={passwordModalOpen}
-        onOpenChange={setPasswordModalOpen}
-        onChanged={async () => {
-          await refreshAll();
-          router.refresh();
-        }}
-      />
+      {passwordModalOpen && (
+        <ChangePasswordModal
+          open={passwordModalOpen}
+          onOpenChange={setPasswordModalOpen}
+          onChanged={async () => {
+            await refreshAll();
+            router.refresh();
+          }}
+        />
+      )}
     </div>
   );
 }

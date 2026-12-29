@@ -12,14 +12,10 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
-import { AddReferenceModal } from "@/components/library/add-reference-modal";
-import {
-  DeleteReferenceDialog,
-  type DeleteTarget,
-} from "@/components/library/delete-reference-dialog";
-import { EditReferenceDrawer } from "@/components/library/edit-reference-drawer";
+import type { DeleteTarget } from "@/components/library/delete-reference-dialog";
 import {
   extractErrorMessage,
   formatAuthors,
@@ -30,10 +26,6 @@ import {
   type LibraryItem,
   type LibraryListResult,
 } from "@/components/library/helpers";
-import { MergeDuplicatesModal } from "@/components/library/merge-duplicates-modal";
-import { SearchZoteroModal } from "@/components/library/search-zotero-modal";
-import { SyncCollectionDialog } from "@/components/library/sync-collection-dialog";
-import { TrashRemoteModal } from "@/components/library/trash-remote-modal";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -43,6 +35,35 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill } from "@/components/ui/status-pill";
 import { buildZoteroDesktopUrl, toSafeExternalUrl } from "@/lib/provider-label";
 import { api } from "@/trpc/client";
+
+const AddReferenceModal = dynamic(
+  () => import("@/components/library/add-reference-modal").then((m) => m.AddReferenceModal),
+  { ssr: false },
+);
+const DeleteReferenceDialog = dynamic(
+  () => import("@/components/library/delete-reference-dialog").then((m) => m.DeleteReferenceDialog),
+  { ssr: false },
+);
+const EditReferenceDrawer = dynamic(
+  () => import("@/components/library/edit-reference-drawer").then((m) => m.EditReferenceDrawer),
+  { ssr: false },
+);
+const MergeDuplicatesModal = dynamic(
+  () => import("@/components/library/merge-duplicates-modal").then((m) => m.MergeDuplicatesModal),
+  { ssr: false },
+);
+const SearchZoteroModal = dynamic(
+  () => import("@/components/library/search-zotero-modal").then((m) => m.SearchZoteroModal),
+  { ssr: false },
+);
+const SyncCollectionDialog = dynamic(
+  () => import("@/components/library/sync-collection-dialog").then((m) => m.SyncCollectionDialog),
+  { ssr: false },
+);
+const TrashRemoteModal = dynamic(
+  () => import("@/components/library/trash-remote-modal").then((m) => m.TrashRemoteModal),
+  { ssr: false },
+);
 
 export type LibraryClientProps = {
   initialData: LibraryListResult;
@@ -563,58 +584,72 @@ export function LibraryClient({ initialData, zoteroConnected }: LibraryClientPro
         </div>
       )}
 
-      <EditReferenceDrawer
-        referenceId={drawerRefId}
-        zoteroConnected={zoteroConnected}
-        refreshSignal={drawerRefreshSignal}
-        onClose={() => setDrawerRefId(null)}
-        onUpdated={refreshLibrary}
-        onRequestTrash={(target) => setTrashTarget(target)}
-      />
+      {drawerRefId !== null && (
+        <EditReferenceDrawer
+          referenceId={drawerRefId}
+          zoteroConnected={zoteroConnected}
+          refreshSignal={drawerRefreshSignal}
+          onClose={() => setDrawerRefId(null)}
+          onUpdated={refreshLibrary}
+          onRequestTrash={(target) => setTrashTarget(target)}
+        />
+      )}
 
-      <AddReferenceModal
-        open={addOpen}
-        onOpenChange={setAddOpen}
-        onCreated={refreshLibrary}
-      />
+      {addOpen && (
+        <AddReferenceModal
+          open={addOpen}
+          onOpenChange={setAddOpen}
+          onCreated={refreshLibrary}
+        />
+      )}
 
-      <SearchZoteroModal
-        open={searchZoteroOpen}
-        onOpenChange={setSearchZoteroOpen}
-        zoteroConnected={zoteroConnected}
-        onImported={refreshLibrary}
-      />
+      {searchZoteroOpen && (
+        <SearchZoteroModal
+          open={searchZoteroOpen}
+          onOpenChange={setSearchZoteroOpen}
+          zoteroConnected={zoteroConnected}
+          onImported={refreshLibrary}
+        />
+      )}
 
-      <SyncCollectionDialog
-        open={syncOpen}
-        onOpenChange={setSyncOpen}
-        zoteroConnected={zoteroConnected}
-        onSynced={refreshLibrary}
-      />
+      {syncOpen && (
+        <SyncCollectionDialog
+          open={syncOpen}
+          onOpenChange={setSyncOpen}
+          zoteroConnected={zoteroConnected}
+          onSynced={refreshLibrary}
+        />
+      )}
 
-      <MergeDuplicatesModal
-        open={mergeOpen}
-        onOpenChange={setMergeOpen}
-        initialCandidates={items}
-        onMerged={refreshLibrary}
-      />
+      {mergeOpen && (
+        <MergeDuplicatesModal
+          open={mergeOpen}
+          onOpenChange={setMergeOpen}
+          initialCandidates={items}
+          onMerged={refreshLibrary}
+        />
+      )}
 
-      <DeleteReferenceDialog
-        target={deleteTarget}
-        onOpenChange={(nextOpen) => {
-          if (!nextOpen) setDeleteTarget(null);
-        }}
-        onDeleted={refreshLibrary}
-      />
+      {deleteTarget !== null && (
+        <DeleteReferenceDialog
+          target={deleteTarget}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setDeleteTarget(null);
+          }}
+          onDeleted={refreshLibrary}
+        />
+      )}
 
-      <TrashRemoteModal
-        open={trashTarget !== null}
-        onOpenChange={(nextOpen) => {
-          if (!nextOpen) setTrashTarget(null);
-        }}
-        reference={trashTarget}
-        onTrashed={refreshLibrary}
-      />
+      {trashTarget !== null && (
+        <TrashRemoteModal
+          open={trashTarget !== null}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setTrashTarget(null);
+          }}
+          reference={trashTarget}
+          onTrashed={refreshLibrary}
+        />
+      )}
     </div>
   );
 }

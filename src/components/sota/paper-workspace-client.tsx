@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowUpRight, BookMarked, Pencil } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useAppShell } from "@/components/app-shell/shell-context";
@@ -12,14 +13,7 @@ import {
   type PaperStatus,
   type PaperType,
 } from "@/components/papers/paper-constants";
-import { PaperFormModal } from "@/components/papers/paper-form-modal";
-import { AddManualReferenceModal } from "@/components/sota/add-manual-reference-modal";
-import { CustomizeColumnsDialog } from "@/components/sota/customize-columns-dialog";
-import { PaperSyncZoteroDialog } from "@/components/sota/paper-sync-zotero-dialog";
-import { PickFromLibraryModal } from "@/components/sota/pick-from-library-modal";
-import { ReferenceDetailDrawer } from "@/components/sota/reference-detail-drawer";
 import { ReferencesTab } from "@/components/sota/references-tab";
-import { SotaTableTab } from "@/components/sota/sota-table-tab";
 import {
   formatCitation,
   type DrawerFocusTarget,
@@ -33,6 +27,34 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatOpenProviderLabel, toSafeExternalUrl } from "@/lib/provider-label";
 import type { ProposedRow, SotaColumn, SotaFields } from "@/lib/sota/columns";
 import { api } from "@/trpc/client";
+
+const PaperFormModal = dynamic(
+  () => import("@/components/papers/paper-form-modal").then((m) => m.PaperFormModal),
+  { ssr: false },
+);
+const AddManualReferenceModal = dynamic(
+  () => import("@/components/sota/add-manual-reference-modal").then((m) => m.AddManualReferenceModal),
+  { ssr: false },
+);
+const CustomizeColumnsDialog = dynamic(
+  () => import("@/components/sota/customize-columns-dialog").then((m) => m.CustomizeColumnsDialog),
+  { ssr: false },
+);
+const PaperSyncZoteroDialog = dynamic(
+  () => import("@/components/sota/paper-sync-zotero-dialog").then((m) => m.PaperSyncZoteroDialog),
+  { ssr: false },
+);
+const PickFromLibraryModal = dynamic(
+  () => import("@/components/sota/pick-from-library-modal").then((m) => m.PickFromLibraryModal),
+  { ssr: false },
+);
+const ReferenceDetailDrawer = dynamic(
+  () => import("@/components/sota/reference-detail-drawer").then((m) => m.ReferenceDetailDrawer),
+  { ssr: false },
+);
+const SotaTableTab = dynamic(
+  () => import("@/components/sota/sota-table-tab").then((m) => m.SotaTableTab),
+);
 
 type PaperTab = "references" | "sota";
 
@@ -270,71 +292,83 @@ export function PaperWorkspaceClient({
         </TabsContent>
       </Tabs>
 
-      <ReferenceDetailDrawer
-        open={Boolean(activeDrawerRef)}
-        onOpenChange={(nextOpen) => {
-          if (!nextOpen) {
-            setDrawerPaperRefId(null);
-            setDrawerFocus(null);
-          }
-        }}
-        paperRef={activeDrawerRef}
-        sotaColumns={paper.sotaColumns}
-        focusTarget={drawerFocus}
-        onPaperRefUpdated={handlePaperRefUpdated}
-        onRowSotaPatched={handleRowSotaPatched}
-        onRequestUnlink={setUnlinkTarget}
-      />
+      {activeDrawerRef && (
+        <ReferenceDetailDrawer
+          open
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) {
+              setDrawerPaperRefId(null);
+              setDrawerFocus(null);
+            }
+          }}
+          paperRef={activeDrawerRef}
+          sotaColumns={paper.sotaColumns}
+          focusTarget={drawerFocus}
+          onPaperRefUpdated={handlePaperRefUpdated}
+          onRowSotaPatched={handleRowSotaPatched}
+          onRequestUnlink={setUnlinkTarget}
+        />
+      )}
 
-      <CustomizeColumnsDialog
-        open={columnsOpen}
-        onOpenChange={setColumnsOpen}
-        paperId={paper.id}
-        columns={paper.sotaColumns}
-        onColumnsUpdated={handleColumnsUpdated}
-      />
+      {columnsOpen && (
+        <CustomizeColumnsDialog
+          open={columnsOpen}
+          onOpenChange={setColumnsOpen}
+          paperId={paper.id}
+          columns={paper.sotaColumns}
+          onColumnsUpdated={handleColumnsUpdated}
+        />
+      )}
 
-      <PaperFormModal
-        open={editPaperOpen}
-        onOpenChange={setEditPaperOpen}
-        researchId={paper.researchId}
-        defaultZoteroCollectionName={paper.research.zoteroCollectionName}
-        paper={{
-          id: paper.id,
-          title: paper.title,
-          type: paper.type as PaperType,
-          status: paper.status as PaperStatus,
-          docUrl: paper.docUrl,
-          zoteroCollectionKey: paper.zoteroCollectionKey,
-          zoteroCollectionName: paper.zoteroCollectionName,
-        }}
-        onSaved={reloadPaperAndRefs}
-      />
+      {editPaperOpen && (
+        <PaperFormModal
+          open={editPaperOpen}
+          onOpenChange={setEditPaperOpen}
+          researchId={paper.researchId}
+          defaultZoteroCollectionName={paper.research.zoteroCollectionName}
+          paper={{
+            id: paper.id,
+            title: paper.title,
+            type: paper.type as PaperType,
+            status: paper.status as PaperStatus,
+            docUrl: paper.docUrl,
+            zoteroCollectionKey: paper.zoteroCollectionKey,
+            zoteroCollectionName: paper.zoteroCollectionName,
+          }}
+          onSaved={reloadPaperAndRefs}
+        />
+      )}
 
-      <PaperSyncZoteroDialog
-        open={syncOpen}
-        onOpenChange={setSyncOpen}
-        paperId={paper.id}
-        defaultCollectionKey={paper.effectiveZoteroCollectionKey}
-        defaultCollectionName={paper.effectiveZoteroCollectionName}
-        zoteroConnected={zoteroConnected}
-        onSynced={reloadPaperAndRefs}
-      />
+      {syncOpen && (
+        <PaperSyncZoteroDialog
+          open={syncOpen}
+          onOpenChange={setSyncOpen}
+          paperId={paper.id}
+          defaultCollectionKey={paper.effectiveZoteroCollectionKey}
+          defaultCollectionName={paper.effectiveZoteroCollectionName}
+          zoteroConnected={zoteroConnected}
+          onSynced={reloadPaperAndRefs}
+        />
+      )}
 
-      <PickFromLibraryModal
-        open={pickOpen}
-        onOpenChange={setPickOpen}
-        paperId={paper.id}
-        linkedReferenceIds={linkedReferenceIds}
-        onLinked={reloadPaperAndRefs}
-      />
+      {pickOpen && (
+        <PickFromLibraryModal
+          open={pickOpen}
+          onOpenChange={setPickOpen}
+          paperId={paper.id}
+          linkedReferenceIds={linkedReferenceIds}
+          onLinked={reloadPaperAndRefs}
+        />
+      )}
 
-      <AddManualReferenceModal
-        open={addManualOpen}
-        onOpenChange={setAddManualOpen}
-        paperId={paper.id}
-        onAdded={reloadPaperAndRefs}
-      />
+      {addManualOpen && (
+        <AddManualReferenceModal
+          open={addManualOpen}
+          onOpenChange={setAddManualOpen}
+          paperId={paper.id}
+          onAdded={reloadPaperAndRefs}
+        />
+      )}
 
       <ConfirmModal
         open={Boolean(unlinkTarget)}

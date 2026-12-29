@@ -1,6 +1,7 @@
 "use client";
 
 import { Book, LayoutDashboard, Settings } from "lucide-react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import {
   createContext,
@@ -15,9 +16,13 @@ import { AppShell } from "@/components/app-shell/app-shell";
 import type { AppRoute } from "@/components/app-shell/navigation";
 import type { SidebarResearchItem } from "@/components/app-shell/sidebar";
 import type { BreadcrumbItem } from "@/components/app-shell/topbar";
-import { CreateResearchModal } from "@/components/dashboard/create-research-modal";
 import { extractErrorMessage } from "@/components/research/format-helpers";
 import { api } from "@/trpc/client";
+
+const CreateResearchModal = dynamic(
+  () => import("@/components/dashboard/create-research-modal").then((m) => m.CreateResearchModal),
+  { ssr: false },
+);
 
 const WORKSPACE_ROUTES: readonly AppRoute[] = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard, available: true },
@@ -261,14 +266,16 @@ export function ShellProvider({
         {children}
       </AppShell>
 
-      <CreateResearchModal
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        defaultPrimaryFocus={createDefaultFocus}
-        onCreated={async () => {
-          await refreshResearches();
-        }}
-      />
+      {createOpen && (
+        <CreateResearchModal
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          defaultPrimaryFocus={createDefaultFocus}
+          onCreated={async () => {
+            await refreshResearches();
+          }}
+        />
+      )}
 
       <Toaster
         position="bottom-right"

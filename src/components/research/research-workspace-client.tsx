@@ -1,8 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { useAppShell } from "@/components/app-shell/shell-context";
-import { AdvisingTab } from "@/components/research/advising-tab";
+import type { PaperListItem } from "@/components/papers/papers-tab";
 import { ArtifactsPanel } from "@/components/research/artifacts-panel";
 import { MetadataPanel } from "@/components/research/metadata-panel";
 import { OverviewRightRail } from "@/components/research/overview-right-rail";
@@ -18,11 +19,16 @@ import type {
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+const AdvisingTab = dynamic(
+  () => import("@/components/research/advising-tab").then((m) => m.AdvisingTab),
+);
+
 type WorkspaceTab = "overview" | "papers" | "advising";
 
 export type ResearchWorkspaceClientProps = {
   initialResearch: ResearchDetail;
   initialPapers: readonly PaperSummary[];
+  initialPaperItems?: readonly PaperListItem[];
   initialNotes: readonly AdvisingNoteItem[];
   initialActions: readonly AdvisingActionItem[];
   initialActionCounts: AdvisingActionCounts;
@@ -32,6 +38,7 @@ export type ResearchWorkspaceClientProps = {
 export function ResearchWorkspaceClient({
   initialResearch,
   initialPapers,
+  initialPaperItems,
   initialNotes,
   initialActions,
   initialActionCounts,
@@ -148,6 +155,7 @@ export function ResearchWorkspaceClient({
             researchId={research.id}
             researchSlug={research.slug}
             defaultZoteroCollectionName={research.zoteroCollectionName}
+            initialPapers={initialPaperItems}
           />
         </TabsContent>
 
