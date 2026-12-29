@@ -7,6 +7,7 @@ export type PapersTabSlotProps = {
   researchSlug: string;
   defaultZoteroCollectionName?: string | null;
   initialPapers?: readonly PaperListItem[];
+  onPapersChange?: (papers: readonly PaperListItem[] | undefined) => void;
 };
 
 export function PapersTabSlot({
@@ -14,6 +15,7 @@ export function PapersTabSlot({
   researchSlug,
   defaultZoteroCollectionName,
   initialPapers,
+  onPapersChange,
 }: PapersTabSlotProps) {
   return (
     <PapersTab
@@ -21,6 +23,7 @@ export function PapersTabSlot({
       researchSlug={researchSlug}
       defaultZoteroCollectionName={defaultZoteroCollectionName}
       initialPapers={initialPapers}
+      onPapersChange={onPapersChange}
     />
   );
 }

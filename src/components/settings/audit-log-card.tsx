@@ -69,7 +69,7 @@ export function AuditLogCard({ logs }: AuditLogCardProps) {
             </thead>
             <tbody className="divide-y divide-border-hairline">
               {logs.map((entry) => (
-                <tr key={entry.id} className="[content-visibility:auto] [contain-intrinsic-size:auto_36px]">
+                <tr key={entry.id}>
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <StatusPill

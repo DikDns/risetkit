@@ -73,7 +73,7 @@ function assertValidBatchSession(
 function buildAbstractExcerpt(abstract: string): string {
   const collapsed = abstract.replace(/\s+/g, " ").trim();
   if (collapsed.length <= ABSTRACT_EXCERPT_MAX_LENGTH) return collapsed;
-  return `${collapsed.slice(0, ABSTRACT_EXCERPT_MAX_LENGTH).trimEnd()}…`;
+  return `${collapsed.slice(0, ABSTRACT_EXCERPT_MAX_LENGTH - 1).trimEnd()}…`;
 }
 
 function parseJsonBoolean(raw: string | null | undefined): boolean {
